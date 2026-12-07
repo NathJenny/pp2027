@@ -19,6 +19,7 @@ const closed = () => Date.now() >= PP.DEADLINE.getTime();
 // ---------- Construction des 20 cases ----------
 const inputs = [];
 const badges = [];
+const metas = [];
 const rows = [];
 const removeBtns = [];
 for (let i = 0; i < MAX_PICKS; i += 1) {
@@ -55,6 +56,13 @@ for (let i = 0; i < MAX_PICKS; i += 1) {
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-controls', 'suggestions');
   input.placeholder = i === 0 ? 'Tape un nom d’artiste…' : '';
+  // Le nom, avec son niveau écrit en petit dessous (« Pépite · coup de cœur »).
+  const field = document.createElement('div');
+  field.className = 'pick-field';
+  const meta = document.createElement('span');
+  meta.className = 'pick-meta';
+  meta.hidden = true;
+  field.append(input, meta);
   const badge = document.createElement('span');
   badge.className = 'pick-points';
   badge.hidden = true;
@@ -64,10 +72,11 @@ for (let i = 0; i < MAX_PICKS; i += 1) {
   remove.textContent = '×';
   remove.setAttribute('aria-label', `Supprimer l’artiste ${i + 1}`);
   remove.hidden = true;
-  li.append(num, input, badge, remove);
+  li.append(num, field, badge, remove);
   list.append(li);
   inputs.push(input);
   badges.push(badge);
+  metas.push(meta);
   rows.push(li);
   removeBtns.push(remove);
 }
@@ -257,9 +266,11 @@ function render() {
     input.closest('.pick').classList.toggle('is-filled', Boolean(name));
     removeBtns[i].hidden = !name || closed();
     const badge = badges[i];
+    const meta = metas[i];
     const artist = name ? lookup(name) : undefined;
     if (!name || artist === undefined) {
       badge.hidden = true;
+      metas[i].hidden = true;
       return;
     }
     const base = artist ? PP.POINTS[artist.t] : PP.POINTS.out;
@@ -267,16 +278,22 @@ function render() {
     const slot = PP.slotOf(i);
     const pts = slot === 'favorite' ? base * PP.FAVORITE_MULTIPLIER : slot === 'solo' ? base * PP.SOLO_MULTIPLIER : base;
     potential += dupes.has(i) ? 0 : pts;
+    const tierClass = artist ? `tier-${artist.t}` : 'tier-out';
+    // Seul contre tous : on affiche les points sûrs, le double est expliqué dessous.
+    const shown = slot === 'solo' ? base : pts;
     badge.hidden = false;
-    badge.textContent = `+${pts}`;
-    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}${slot ? ` is-${slot}` : ''}`;
-    const label = artist ? PP.TIER_LABELS[artist.t] : 'Hors base : pari audacieux';
-    badge.title =
+    badge.textContent = `+${shown}`;
+    badge.className = `pick-points ${tierClass}${slot ? ` is-${slot}` : ''}`;
+    const level = artist ? PP.TIER_LABELS[artist.t] : PP.TIER_LABELS.out;
+    meta.hidden = false;
+    meta.className = `pick-meta ${tierClass}`;
+    meta.textContent =
       slot === 'favorite'
-        ? `${label}, coup de cœur : points doublés`
+        ? `${level} · coup de cœur ×2`
         : slot === 'solo'
-          ? `${label} : +${base}, ou +${pts} si tu es le seul à l’avoir mis`
-          : label;
+          ? `${level} · +${pts} si tu es le seul`
+          : level;
+    badge.title = meta.textContent;
   });
   potentialEl.textContent = potential;
 
