@@ -186,9 +186,35 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
 
 .field-error { min-height: 1.4em; margin: 0 0 10px; font-size: 0.85rem; color: var(--primary); }
 
+.onboarding .actions { margin-bottom: 0; }
+
+.notice {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--primary);
+  font-size: 0.9rem;
+}
+
+.warning-text { color: #ffb3b3; }
+
 /* ---------- Règles ---------- */
 .rules { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; }
 .rules strong { color: #fff; }
+.prizes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prizes li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.prize-rank { font-size: 1.4rem; font-weight: 900; color: var(--primary); min-width: 2.4em; }
+.prizes li:first-child { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.prizes li:first-child .prize-rank { color: var(--on-primary); }
+
 .todo { font-size: 0.85rem; color: var(--text-muted); border-left: 3px solid var(--primary); padding-left: 10px; margin: 14px 0 0; }
 
 .footer { text-align: center; color: #777; font-size: 0.8rem; padding: 18px 20px 28px; }

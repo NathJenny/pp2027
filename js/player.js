@@ -20,12 +20,26 @@ const PP = {
     }
   },
 
-  clearPseudo() {
+  // Un joueur peut changer de pseudo une seule fois après l'avoir choisi.
+  CHANGED_KEY: 'pp2027.pseudoChanged',
+
+  canChangePseudo() {
     try {
-      localStorage.removeItem(PP.STORAGE_KEY);
+      return localStorage.getItem(PP.CHANGED_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  },
+
+  changePseudo(pseudo) {
+    if (!PP.canChangePseudo()) return false;
+    PP.setPseudo(pseudo);
+    try {
+      localStorage.setItem(PP.CHANGED_KEY, '1');
     } catch {
       /* rien à faire */
     }
+    return true;
   },
 
   // Sur les pages internes : renvoie à l'accueil si le joueur n'a pas encore de pseudo.

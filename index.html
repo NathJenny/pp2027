@@ -23,14 +23,20 @@
     <!-- Onboarding : affiché tant qu'aucun pseudo n'est enregistré -->
     <section class="card onboarding" id="onboarding" hidden aria-labelledby="onboarding-title">
       <h2 id="onboarding-title">Bienvenue dans le jeu</h2>
-      <p class="muted">Choisis le pseudo qui apparaîtra au classement.</p>
+      <p class="muted" id="onboarding-text">Choisis le pseudo qui apparaîtra au classement.</p>
       <form id="onboarding-form" novalidate>
         <label for="pseudo">Ton pseudo</label>
         <input type="text" id="pseudo" name="pseudo" maxlength="20" autocomplete="nickname" placeholder="Nathan" required>
         <p class="field-error" id="pseudo-error" role="alert"></p>
-        <button class="btn btn-primary" type="submit">C'est parti</button>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" id="pseudo-submit">C'est parti</button>
+          <button class="btn btn-secondary" type="button" id="pseudo-cancel" hidden>Annuler</button>
+        </div>
       </form>
     </section>
+
+    <!-- Message affiché si le changement de pseudo a déjà été utilisé -->
+    <p class="notice" id="pseudo-locked" role="status" hidden>Tu as déjà utilisé ton changement de pseudo.</p>
 
     <!-- Accueil : affiché une fois le pseudo choisi -->
     <div id="home" hidden>

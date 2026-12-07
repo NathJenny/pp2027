@@ -1,12 +1,32 @@
-// PP2027 — accueil : onboarding (pseudo) puis compte à rebours.
+// PP2027 — accueil : onboarding (pseudo), changement de pseudo unique, compte à rebours.
 const onboarding = document.getElementById('onboarding');
+const onboardingTitle = document.getElementById('onboarding-title');
+const onboardingText = document.getElementById('onboarding-text');
 const home = document.getElementById('home');
 const form = document.getElementById('onboarding-form');
 const input = document.getElementById('pseudo');
 const error = document.getElementById('pseudo-error');
+const submit = document.getElementById('pseudo-submit');
+const cancel = document.getElementById('pseudo-cancel');
+const locked = document.getElementById('pseudo-locked');
 const chip = document.getElementById('player-chip');
 
-function showOnboarding() {
+// 'first' = premier choix du pseudo, 'rename' = changement unique.
+let mode = 'first';
+
+function showForm(nextMode) {
+  mode = nextMode;
+  const renaming = mode === 'rename';
+  onboardingTitle.textContent = renaming ? 'Changer de pseudo' : 'Bienvenue dans le jeu';
+  onboardingText.textContent = renaming
+    ? 'Attention : tu ne peux changer de pseudo qu’une seule fois.'
+    : 'Choisis le pseudo qui apparaîtra au classement.';
+  onboardingText.classList.toggle('warning-text', renaming);
+  submit.textContent = renaming ? 'Changer mon pseudo' : 'C’est parti';
+  cancel.hidden = !renaming;
+  error.textContent = '';
+  locked.hidden = true;
+
   onboarding.hidden = false;
   home.hidden = true;
   chip.hidden = true;
@@ -19,11 +39,13 @@ function showHome(pseudo) {
   home.hidden = false;
   chip.hidden = false;
   chip.textContent = pseudo;
+  chip.title = PP.canChangePseudo() ? 'Changer de pseudo (une seule fois)' : 'Pseudo déjà changé';
 }
 
 function validatePseudo(value) {
   if (!value) return 'Choisis un pseudo pour continuer.';
   if (value.length < 2) return 'Ton pseudo doit faire au moins 2 caractères.';
+  if (mode === 'rename' && value === PP.getPseudo()) return 'C’est déjà ton pseudo.';
   return '';
 }
 
@@ -36,7 +58,11 @@ form.addEventListener('submit', (event) => {
     input.focus();
     return;
   }
-  PP.setPseudo(pseudo);
+  if (mode === 'rename') {
+    PP.changePseudo(pseudo);
+  } else {
+    PP.setPseudo(pseudo);
+  }
   showHome(pseudo);
 });
 
@@ -44,7 +70,15 @@ input.addEventListener('input', () => {
   error.textContent = '';
 });
 
-chip.addEventListener('click', showOnboarding);
+cancel.addEventListener('click', () => showHome(PP.getPseudo()));
+
+chip.addEventListener('click', () => {
+  if (PP.canChangePseudo()) {
+    showForm('rename');
+  } else {
+    locked.hidden = !locked.hidden;
+  }
+});
 
 // ---------- Compte à rebours ----------
 const units = {};
@@ -84,5 +118,5 @@ const pseudo = PP.getPseudo();
 if (pseudo) {
   showHome(pseudo);
 } else {
-  showOnboarding();
+  showForm('first');
 }
