@@ -74,6 +74,7 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 - `tools/crawl-deezer.mjs` explore l'API publique de Deezer (sans clé) à partir de notre base et des « artistes similaires », avec le nombre de fans de chacun. Reprise automatique depuis `tools/.cache/`.
 - `tools/build-index.mjs` fusionne la base manuelle (prioritaire) et Deezer, puis découpe le tout par préfixe dans `data/idx/` : le site ne charge que le fichier des lettres tapées.
 - Niveaux selon les fans Deezer : 2 M et plus superstar, 300 k très connu, 30 k connu, en dessous pépite ; moins de 500 fans = hors base.
+- Recherche arrêtée le 8 décembre 2026 : 402 000 artistes lus sur Deezer, 97 238 dans la base (264 superstars, 1 781 très connus, 8 364 connus, 86 829 pépites). Au-delà, la recherche ne trouvait presque plus que des profils de moins de 500 fans.
 
 ```powershell
 node tools/crawl-deezer.mjs 400000
