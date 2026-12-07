@@ -48,9 +48,8 @@ if (existsSync(crawlPath)) {
     if (!k || name.length > 60 || JUNK.test(name)) continue;
     const prev = byKey.get(k);
     if (prev?.curated) {
-      // Base manuelle prioritaire ; on garde seulement les fans réels pour l'ordre des suggestions.
-      prev.pop = Math.max(prev.fans || 0, fans);
-      prev.fans = prev.pop;
+      // Base manuelle prioritaire. Un homonyme Deezer peu suivi ne doit pas faire reculer l'artiste dans les suggestions.
+      prev.pop = Math.max(prev.pop, fans);
       continue;
     }
     if (fans < MIN_FANS) continue;
