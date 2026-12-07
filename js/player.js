@@ -17,6 +17,8 @@ const PP = {
   // Coups de cœur : les 3 premiers noms de la liste rapportent le double.
   FAVORITES: 3,
   FAVORITE_MULTIPLIER: 2,
+  // Artiste trouvé par un seul joueur : points doublés (cumulable avec le coup de cœur).
+  SOLO_MULTIPLIER: 2,
 
   // Participation, en CHF (cagnotte = joueurs ayant payé × ENTRY_FEE).
   ENTRY_FEE: 5,

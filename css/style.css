@@ -463,3 +463,5 @@ textarea:focus { outline: none; border-color: var(--primary); }
 .award-title { margin: 0; font-weight: 800; }
 .award-text { margin: 2px 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .reveal-card.is-in > * { animation: none; } }
+.replay-btn { width: 100%; margin: 4px 0 14px; }
+.hit-bonus { margin-left: auto; font-size: 0.75rem; font-weight: 700; color: #ff8fa3; white-space: nowrap; }

@@ -46,6 +46,7 @@
     <section id="published" hidden>
       <p class="muted results-intro" id="results-intro"></p>
       <p class="pot" id="pot" hidden></p>
+      <button class="btn btn-secondary replay-btn" type="button" id="replay-btn" hidden>▶ Revoir l'annonce des résultats</button>
       <div id="ranking"></div>
       <h2 class="section-title">Les trophées</h2>
       <div class="awards" id="awards"></div>
@@ -74,7 +75,7 @@
     }
 
     function startReveal(players, awards, data) {
-      if (PP.read(REVEALED_KEY) || !players.length) {
+      if (!players.length) {
         showAll();
         return;
       }
@@ -105,8 +106,21 @@
       const next = document.getElementById('reveal-next');
       document.getElementById('reveal-intro').textContent =
         `${data.lineup.length} artistes à l'affiche, ${players.length} joueurs. Prêt ?`;
-      section.hidden = false;
       let i = -1;
+      // Ouvre l'écran de départ de la révélation (première visite, ou bouton « Revoir l'annonce »).
+      function openReveal() {
+        i = -1;
+        document.getElementById('published').hidden = true;
+        document.getElementById('reveal-start').hidden = false;
+        stage.hidden = true;
+        section.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      const replay = document.getElementById('replay-btn');
+      replay.hidden = false;
+      replay.addEventListener('click', openReveal);
+      if (PP.read(REVEALED_KEY)) showAll();
+      else openReveal();
       function step() {
         i += 1;
         if (i >= steps.length) {

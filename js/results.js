@@ -16,30 +16,35 @@ const PPResults = {
           if (!hits.has(artist.key)) {
             // Les premiers noms de la liste sont des coups de cœur : points doublés.
             const favorite = index < PP.FAVORITES;
-            const base = PPResults.points(artist);
             hits.set(artist.key, {
               key: artist.key,
               name: artist.name,
               pick,
               tier: artist.tier,
               favorite,
-              base,
-              points: favorite ? base * PP.FAVORITE_MULTIPLIER : base,
+              base: PPResults.points(artist),
             });
           }
         } else {
           misses.push(pick);
         }
       });
-      const hitList = [...hits.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'fr'));
-      return {
-        pseudo: p.pseudo,
-        picks: p.picks || [],
-        hits: hitList,
-        misses,
-        points: hitList.reduce((sum, h) => sum + h.points, 0),
-      };
+      return { pseudo: p.pseudo, picks: p.picks || [], hits, misses };
     });
+
+    // Nombre de joueurs ayant mis chaque artiste de l'affiche dans leur liste.
+    const finders = new Map();
+    for (const p of players) for (const key of p.hits.keys()) finders.set(key, (finders.get(key) || 0) + 1);
+
+    for (const p of players) {
+      for (const h of p.hits.values()) {
+        // Seul joueur à avoir mis ce nom (il faut au moins 2 joueurs) : points doublés, cumulable avec le coup de cœur.
+        h.solo = players.length > 1 && finders.get(h.key) === 1;
+        h.points = h.base * (h.favorite ? PP.FAVORITE_MULTIPLIER : 1) * (h.solo ? PP.SOLO_MULTIPLIER : 1);
+      }
+      p.hits = [...p.hits.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'fr'));
+      p.points = p.hits.reduce((sum, h) => sum + h.points, 0);
+    }
 
     // Classement : plus de points d'abord, puis plus d'artistes justes ; égalité parfaite = même rang.
     players.sort((a, b) => b.points - a.points || b.hits.length - a.hits.length || a.pseudo.localeCompare(b.pseudo, 'fr'));
@@ -268,7 +273,11 @@ const PPResults = {
         p.hits.forEach((h) => {
           const item = el('li');
           item.append(el('span', `points-tag ${h.tier ? `tier-${h.tier}` : 'tier-out'}`, `+${h.points}`));
-          item.append(el('span', null, h.favorite ? `${h.name} ♥ ×${PP.FAVORITE_MULTIPLIER}` : h.name));
+          const bonus = [h.favorite ? `♥ ×${PP.FAVORITE_MULTIPLIER}` : '', h.solo ? `seul à l’avoir trouvé ×${PP.SOLO_MULTIPLIER}` : '']
+            .filter(Boolean)
+            .join(' · ');
+          item.append(el('span', null, h.name));
+          if (bonus) item.append(el('span', 'hit-bonus', bonus));
           hits.append(item);
         });
         body.append(hits);
