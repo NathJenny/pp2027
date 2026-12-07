@@ -1,4 +1,4 @@
-// PP2027 — accueil : onboarding (pseudo), changement de pseudo unique, compte à rebours.
+// PP2027 — accueil : inscription (pseudo), changement de pseudo unique, compte à rebours.
 const onboarding = document.getElementById('onboarding');
 const onboardingTitle = document.getElementById('onboarding-title');
 const onboardingText = document.getElementById('onboarding-text');
@@ -11,10 +11,15 @@ const cancel = document.getElementById('pseudo-cancel');
 const locked = document.getElementById('pseudo-locked');
 const chip = document.getElementById('player-chip');
 
-// 'first' = premier choix du pseudo, 'rename' = changement unique.
+// 'first' = inscription, 'rename' = changement unique.
 let mode = 'first';
+let busy = false;
 
-function showForm(nextMode) {
+function submitLabel() {
+  return mode === 'rename' ? 'Changer mon pseudo' : 'C’est parti';
+}
+
+function showForm(nextMode, prefill) {
   mode = nextMode;
   const renaming = mode === 'rename';
   onboardingTitle.textContent = renaming ? 'Changer de pseudo' : 'Bienvenue dans le jeu';
@@ -22,7 +27,7 @@ function showForm(nextMode) {
     ? 'Attention : tu ne peux changer de pseudo qu’une seule fois.'
     : 'Choisis le pseudo qui apparaîtra au classement.';
   onboardingText.classList.toggle('warning-text', renaming);
-  submit.textContent = renaming ? 'Changer mon pseudo' : 'C’est parti';
+  submit.textContent = submitLabel();
   cancel.hidden = !renaming;
   error.textContent = '';
   locked.hidden = true;
@@ -30,27 +35,29 @@ function showForm(nextMode) {
   onboarding.hidden = false;
   home.hidden = true;
   chip.hidden = true;
-  input.value = PP.getPseudo();
+  input.value = prefill || '';
   input.focus();
 }
 
-function showHome(pseudo) {
+function showHome(player) {
   onboarding.hidden = true;
   home.hidden = false;
   chip.hidden = false;
-  chip.textContent = pseudo;
-  chip.title = PP.canChangePseudo() ? 'Changer de pseudo (une seule fois)' : 'Pseudo déjà changé';
+  chip.textContent = player.pseudo;
+  chip.title = player.pseudoChanged ? 'Pseudo déjà changé' : 'Changer de pseudo (une seule fois)';
 }
 
 function validatePseudo(value) {
   if (!value) return 'Choisis un pseudo pour continuer.';
-  if (value.length < 2) return 'Ton pseudo doit faire au moins 2 caractères.';
-  if (mode === 'rename' && value === PP.getPseudo()) return 'C’est déjà ton pseudo.';
+  if (value.length < 2) return PP.ERRORS.pseudo_too_short;
+  const player = PP.getPlayer();
+  if (mode === 'rename' && player && value === player.pseudo) return PP.ERRORS.same_pseudo;
   return '';
 }
 
-form.addEventListener('submit', (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (busy) return;
   const pseudo = input.value.trim().replace(/\s+/g, ' ');
   const message = validatePseudo(pseudo);
   error.textContent = message;
@@ -58,23 +65,34 @@ form.addEventListener('submit', (event) => {
     input.focus();
     return;
   }
-  if (mode === 'rename') {
-    PP.changePseudo(pseudo);
-  } else {
-    PP.setPseudo(pseudo);
+
+  busy = true;
+  submit.textContent = 'Enregistrement…';
+  try {
+    const player = mode === 'rename' ? await PP.rename(pseudo) : await PP.register(pseudo);
+    showHome(player);
+  } catch (err) {
+    if (err.code === 'unknown_player') {
+      showForm('first', pseudo);
+    }
+    error.textContent = err.message;
+    input.focus();
+  } finally {
+    busy = false;
+    submit.textContent = submitLabel();
   }
-  showHome(pseudo);
 });
 
 input.addEventListener('input', () => {
   error.textContent = '';
 });
 
-cancel.addEventListener('click', () => showHome(PP.getPseudo()));
+cancel.addEventListener('click', () => showHome(PP.getPlayer()));
 
 chip.addEventListener('click', () => {
-  if (PP.canChangePseudo()) {
-    showForm('rename');
+  const player = PP.getPlayer();
+  if (player && !player.pseudoChanged) {
+    showForm('rename', player.pseudo);
   } else {
     locked.hidden = !locked.hidden;
   }
@@ -114,9 +132,19 @@ if (tick()) {
 }
 
 // ---------- Démarrage ----------
-const pseudo = PP.getPseudo();
-if (pseudo) {
-  showHome(pseudo);
-} else {
-  showForm('first');
+async function start() {
+  const cached = PP.getPlayer();
+  if (!PP.getToken() || !cached) {
+    showForm('first', PP.getLegacyPseudo());
+    return;
+  }
+  showHome(cached);
+  try {
+    showHome(await PP.refresh());
+  } catch (err) {
+    if (err.code === 'unknown_player') showForm('first', cached.pseudo);
+    // Hors ligne : on garde l'affichage du dernier état connu.
+  }
 }
+
+start();

@@ -1,57 +1,148 @@
-// PP2027 — joueur courant (pseudo) et date de clôture, partagés par toutes les pages.
+// PP2027 — joueur courant et accès à Supabase, partagés par toutes les pages.
+// Pas de compte : l'inscription renvoie une clé secrète gardée sur l'appareil (localStorage).
+// Toutes les règles (pseudo unique, changement unique, clôture) sont imposées côté serveur
+// par les fonctions pp2027_* (voir supabase/schema.sql).
 const PP = {
+  SUPABASE_URL: 'https://isijqtcgrlwgnrtiewvr.supabase.co',
+  // Clé publique (publishable) : faite pour être dans le navigateur, les droits sont gérés par la base.
+  SUPABASE_KEY: 'sb_publishable_CUarT2VHfzDD0_1K6_S0NA_ato2B2Rz',
+
   // Clôture des pronos : 10 mars 2027 à 12:00, heure suisse (CET, UTC+1).
   DEADLINE: new Date('2027-03-10T12:00:00+01:00'),
-  STORAGE_KEY: 'pp2027.pseudo',
 
-  getPseudo() {
+  TOKEN_KEY: 'pp2027.token',
+  PLAYER_KEY: 'pp2027.player',
+  LEGACY_PSEUDO_KEY: 'pp2027.pseudo',
+
+  ERRORS: {
+    pseudo_too_short: 'Ton pseudo doit faire au moins 2 caractères.',
+    pseudo_too_long: 'Ton pseudo doit faire 20 caractères au maximum.',
+    pseudo_taken: 'Ce pseudo est déjà pris. Choisis-en un autre.',
+    already_changed: 'Tu as déjà utilisé ton changement de pseudo.',
+    same_pseudo: 'C’est déjà ton pseudo.',
+    closed: 'Les pronos sont fermés depuis le 10 mars 2027 à midi.',
+    too_many_picks: 'Tu ne peux pas annoncer plus de 20 artistes.',
+    unknown_player: 'Ton inscription est introuvable sur cet appareil.',
+    network: 'Connexion impossible. Vérifie ta connexion et réessaie.',
+  },
+
+  // ---------- Stockage local ----------
+  read(key) {
     try {
-      return localStorage.getItem(PP.STORAGE_KEY) || '';
+      return localStorage.getItem(key);
     } catch {
-      return '';
+      return null;
     }
   },
 
-  setPseudo(pseudo) {
+  write(key, value) {
     try {
-      localStorage.setItem(PP.STORAGE_KEY, pseudo);
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
     } catch {
-      /* stockage indisponible (navigation privée) : on garde le pseudo pour la session */
+      /* stockage indisponible (navigation privée stricte) */
     }
   },
 
-  // Un joueur peut changer de pseudo une seule fois après l'avoir choisi.
-  CHANGED_KEY: 'pp2027.pseudoChanged',
+  getToken() {
+    return PP.read(PP.TOKEN_KEY);
+  },
 
-  canChangePseudo() {
+  // Dernier état connu du joueur, pour afficher la page sans attendre le réseau.
+  getPlayer() {
     try {
-      return localStorage.getItem(PP.CHANGED_KEY) !== '1';
+      return JSON.parse(PP.read(PP.PLAYER_KEY)) || null;
     } catch {
-      return false;
+      return null;
     }
   },
 
-  changePseudo(pseudo) {
-    if (!PP.canChangePseudo()) return false;
-    PP.setPseudo(pseudo);
-    try {
-      localStorage.setItem(PP.CHANGED_KEY, '1');
-    } catch {
-      /* rien à faire */
-    }
-    return true;
+  setPlayer(player) {
+    PP.write(PP.PLAYER_KEY, player ? JSON.stringify(player) : null);
+    return player;
   },
 
-  // Sur les pages internes : renvoie à l'accueil si le joueur n'a pas encore de pseudo.
-  requirePseudo() {
-    const pseudo = PP.getPseudo();
-    if (!pseudo) {
+  // Pseudo saisi avec l'ancienne version (avant Supabase), pour préremplir l'inscription.
+  getLegacyPseudo() {
+    return PP.read(PP.LEGACY_PSEUDO_KEY) || '';
+  },
+
+  forget() {
+    PP.write(PP.TOKEN_KEY, null);
+    PP.setPlayer(null);
+  },
+
+  // ---------- Appels Supabase ----------
+  async rpc(name, args) {
+    let response;
+    try {
+      response = await fetch(`${PP.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: PP.SUPABASE_KEY,
+          Authorization: `Bearer ${PP.SUPABASE_KEY}`,
+        },
+        body: JSON.stringify(args),
+      });
+    } catch {
+      throw PP.error('network');
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      const code = body && body.message in PP.ERRORS ? body.message : 'network';
+      if (code === 'unknown_player') PP.forget();
+      throw PP.error(code);
+    }
+    return body;
+  },
+
+  error(code) {
+    const err = new Error(PP.ERRORS[code] || PP.ERRORS.network);
+    err.code = code;
+    return err;
+  },
+
+  async register(pseudo) {
+    const result = await PP.rpc('pp2027_register', { p_pseudo: pseudo });
+    PP.write(PP.TOKEN_KEY, result.token);
+    PP.write(PP.LEGACY_PSEUDO_KEY, null);
+    return PP.setPlayer(result.player);
+  },
+
+  async refresh() {
+    return PP.setPlayer(await PP.rpc('pp2027_me', { p_token: PP.getToken() }));
+  },
+
+  async rename(pseudo) {
+    return PP.setPlayer(await PP.rpc('pp2027_rename', { p_token: PP.getToken(), p_pseudo: pseudo }));
+  },
+
+  async savePicks(picks) {
+    return PP.setPlayer(await PP.rpc('pp2027_save_picks', { p_token: PP.getToken(), p_picks: picks }));
+  },
+
+  // ---------- Pages internes ----------
+  // Renvoie à l'accueil si l'appareil n'est pas inscrit, sinon affiche le pseudo et le rafraîchit.
+  async requirePlayer() {
+    if (!PP.getToken()) {
       window.location.replace('index.html');
-      return '';
+      return null;
     }
-    document.querySelectorAll('[data-pseudo]').forEach((el) => {
-      el.textContent = pseudo;
-    });
-    return pseudo;
+    const show = (player) => {
+      if (!player) return;
+      document.querySelectorAll('[data-pseudo]').forEach((el) => {
+        el.textContent = player.pseudo;
+      });
+    };
+    show(PP.getPlayer());
+    try {
+      const player = await PP.refresh();
+      show(player);
+      return player;
+    } catch (err) {
+      if (err.code === 'unknown_player') window.location.replace('index.html');
+      return PP.getPlayer();
+    }
   },
 };

@@ -19,7 +19,7 @@
 
   <main>
     <section class="card">
-      <h2>0 / 20 artistes</h2>
+      <h2><span id="picks-count">0</span> / 20 artistes</h2>
       <p class="muted">La saisie de tes 20 noms arrive bientôt.</p>
     </section>
 
@@ -33,6 +33,10 @@
   </footer>
 
   <script src="js/player.js"></script>
-  <script>PP.requirePseudo();</script>
+  <script>
+    PP.requirePlayer().then((player) => {
+      if (player) document.getElementById('picks-count').textContent = player.picks.length;
+    });
+  </script>
 </body>
 </html>
