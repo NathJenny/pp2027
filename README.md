@@ -18,7 +18,8 @@ Puis ouvrir http://localhost:5190.
 - `css/style.css` : le thème (sombre, en-tête affiche rouge Paléo)
 - `js/player.js` : pseudo du joueur (localStorage) et date de clôture, partagés par les pages
 - `js/app.js` : logique de l'accueil
-- `netlify.toml` : configuration du déploiement Netlify (site statique, sans build)
+- `netlify.toml` : configuration du déploiement Netlify (publie `dist/`, en-têtes de sécurité)
+- `tools/build-site.mjs` : copie dans `dist/` uniquement les fichiers du site
 - `reference/ancien-index.html` : l'ancien fichier « Paléo 2027 » (tronqué), gardé comme référence
 
 ## Base d'artistes
@@ -45,6 +46,12 @@ Les joueurs et leurs pronos sont dans le projet Supabase partagé avec FitDaily,
 
 Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l'éditeur SQL de Supabase et l'exécuter.
 
+## Mot de passe du jeu
+
+- `supabase/invite.sql` (à exécuter après `results.sql`) : l'inscription demande un mot de passe commun, donné aux amis par l'organisateur et vérifié par la base.
+- Le classement n'est lisible que par les joueurs inscrits et par l'admin.
+- Pour changer le mot de passe, relancer seulement la dernière instruction du script.
+
 ## Résultats
 
 - `supabase/results.sql` : programmation officielle, correspondances de noms, publication et code admin (à exécuter après `schema.sql`).
@@ -57,4 +64,14 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 
 ## Déploiement
 
-Netlify publie la racine du dépôt telle quelle.
+Site en ligne : https://pp2027-paleo.netlify.app (site Netlify `pp2027-paleo`).
+
+```powershell
+node tools/build-site.mjs
+```
+
+```powershell
+npx --yes netlify-cli@17.38.1 deploy --prod --dir dist --site df9e6402-9fc4-4a70-8ce8-c93c816d3c71
+```
+
+La version 17.38.1 de la CLI est fixée car les versions récentes ne démarrent pas sous Node 20.16.
