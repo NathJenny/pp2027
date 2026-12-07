@@ -145,7 +145,7 @@ function render() {
           $('paid-error').textContent = err.message;
         }
       });
-      const n = (p.picks || []).length;
+      const n = (p.picks || []).filter((x) => PP.artistKey(x)).length;
       label.append(box, el('span', 'paid-name', p.pseudo), el('span', 'muted', `${n} / 20 artistes`));
       li.append(label);
       paidList.append(li);

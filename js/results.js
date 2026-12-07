@@ -11,17 +11,19 @@ const PPResults = {
       const misses = [];
       (p.picks || []).forEach((pick, index) => {
         const key = PP.artistKey(pick);
+        if (!key) return; // case laissée vide
         const artist = lineup.get(key) || lineup.get(aliases[key]);
         if (artist) {
           if (!hits.has(artist.key)) {
-            // Les premiers noms de la liste sont des coups de cœur : points doublés.
-            const favorite = index < PP.FAVORITES;
+            // Rôle de la case : coup de cœur (1-3), seul contre tous (4-6) ou normale.
+            const slot = PP.slotOf(index);
             hits.set(artist.key, {
               key: artist.key,
               name: artist.name,
               pick,
               tier: artist.tier,
-              favorite,
+              favorite: slot === 'favorite',
+              soloSlot: slot === 'solo',
               base: PPResults.points(artist),
             });
           }
@@ -29,7 +31,7 @@ const PPResults = {
           misses.push(pick);
         }
       });
-      return { pseudo: p.pseudo, picks: p.picks || [], hits, misses };
+      return { pseudo: p.pseudo, picks: (p.picks || []).filter((x) => PP.artistKey(x)), hits, misses };
     });
 
     // Nombre de joueurs ayant mis chaque artiste de l'affiche dans leur liste.
@@ -38,9 +40,8 @@ const PPResults = {
 
     for (const p of players) {
       for (const h of p.hits.values()) {
-        // Seul joueur à avoir mis ce nom (il faut au moins 2 joueurs) : points doublés.
-        // Ce bonus vaut seulement hors coups de cœur : les deux ne se cumulent jamais.
-        h.solo = !h.favorite && players.length > 1 && finders.get(h.key) === 1;
+        // Case « seul contre tous » (4-6) et seul joueur à avoir mis ce nom (il faut au moins 2 joueurs) : points doublés.
+        h.solo = h.soloSlot && players.length > 1 && finders.get(h.key) === 1;
         h.points = h.base * (h.favorite ? PP.FAVORITE_MULTIPLIER : h.solo ? PP.SOLO_MULTIPLIER : 1);
       }
       p.hits = [...p.hits.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'fr'));

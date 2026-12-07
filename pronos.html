@@ -24,8 +24,8 @@
         <span class="picks-state" id="picks-state">Chargement…</span>
       </div>
       <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-      <p class="picks-potential">Gain potentiel : <strong><span id="picks-potential">0</span> pts</strong> si tout est juste</p>
-      <p class="muted picks-hint" id="picks-hint">Un artiste par case, avec des suggestions dès 2 lettres. Moins l'artiste est connu, plus il rapporte. <strong>Tes 3 premiers noms sont tes coups de cœur ♥ : ils rapportent le double.</strong> Pour les autres, si tu es le seul joueur à trouver un artiste, il compte double aussi (pas de cumul). Glisse le numéro d'une case pour changer l'ordre, et touche × pour effacer un nom. Tu peux modifier ta liste jusqu'au mercredi 10 mars 2027 à midi.</p>
+      <p class="picks-potential">Gain maximum : <strong><span id="picks-potential">0</span> pts</strong> si tout est juste</p>
+      <p class="muted picks-hint" id="picks-hint">Un artiste par case, avec des suggestions dès 2 lettres. Moins l'artiste est connu, plus il rapporte. <strong>Cases 1 à 3, coups de cœur ♥ : points doublés. Cases 4 à 6, seul contre tous ★ : points doublés si tu es le seul joueur à avoir mis cet artiste.</strong> Glisse le numéro d'une case sur une autre pour les échanger, et touche × pour vider une case. Tu peux modifier ta liste jusqu'au mercredi 10 mars 2027 à midi.</p>
       <ul class="legend" aria-label="Barème">
         <li><span class="points-tag tier-1">+1</span> Superstar</li>
         <li><span class="points-tag tier-2">+2</span> Très connu</li>
@@ -33,6 +33,7 @@
         <li><span class="points-tag tier-4">+4</span> Pépite</li>
         <li><span class="points-tag tier-out">+5</span> Hors base</li>
         <li><span class="fav-dot" aria-hidden="true">♥</span> Coup de cœur ×2</li>
+        <li><span class="fav-dot solo-dot" aria-hidden="true">★</span> Seul contre tous ×2</li>
       </ul>
     </section>
 

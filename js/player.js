@@ -14,11 +14,26 @@ const PP = {
   POINTS: { 1: 1, 2: 2, 3: 3, 4: 4, out: 5 },
   TIER_LABELS: { 1: 'Superstar', 2: 'Très connu', 3: 'Connu', 4: 'Pépite', out: 'Hors base' },
 
-  // Coups de cœur : les 3 premiers noms de la liste rapportent le double.
+  // Cases à rôle fixe :
+  // - 1 à 3, coups de cœur : points doublés ;
+  // - 4 à 6, seul contre tous : points doublés si on est le seul joueur à avoir mis ce nom ;
+  // - 7 à 20 : points normaux. Les bonus ne se cumulent jamais.
   FAVORITES: 3,
   FAVORITE_MULTIPLIER: 2,
-  // Artiste trouvé par un seul joueur, hors coups de cœur : points doublés (jamais cumulé avec le coup de cœur).
+  SOLO_SLOTS: 3,
   SOLO_MULTIPLIER: 2,
+  SLOT_GROUPS: [
+    { id: 'favorite', start: 0, title: '♥ Coups de cœur', text: 'Points doublés' },
+    { id: 'solo', start: 3, title: '★ Seul contre tous', text: 'Points doublés si tu es le seul à l’avoir mis' },
+    { id: 'other', start: 6, title: 'Tes autres noms', text: 'Points normaux' },
+  ],
+
+  // Rôle de la case `index` (0 = première) : 'favorite', 'solo' ou null.
+  slotOf(index) {
+    if (index < PP.FAVORITES) return 'favorite';
+    if (index < PP.FAVORITES + PP.SOLO_SLOTS) return 'solo';
+    return null;
+  },
 
   // Participation, en CHF (cagnotte = joueurs ayant payé × ENTRY_FEE).
   ENTRY_FEE: 5,

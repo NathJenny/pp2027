@@ -465,3 +465,16 @@ textarea:focus { outline: none; border-color: var(--primary); }
 @media (prefers-reduced-motion: reduce) { .reveal-card.is-in > * { animation: none; } }
 .replay-btn { width: 100%; margin: 4px 0 14px; }
 .hit-bonus { margin-left: auto; font-size: 0.75rem; font-weight: 700; color: #ff8fa3; white-space: nowrap; }
+
+/* ---------- Sections de la liste (coups de cœur, seul contre tous, autres) ---------- */
+.pick-group { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding: 0 2px; }
+.pick-group:first-child { margin-top: 0; }
+.pick-group-title { font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.pick-group-text { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
+.pick-group-favorite .pick-group-title { color: #ff8fa3; }
+.pick-group-solo .pick-group-title { color: #ffd166; }
+.solo-dot { color: #ffd166; }
+.pick.is-solo .pick-num { box-shadow: 0 0 0 2px #ffd166; }
+.pick.is-solo .pick-num::after { content: '★'; position: absolute; transform: translate(13px, -13px); font-size: 0.7rem; color: #ffd166; }
+.points-tag.is-solo { outline: 2px dashed #ffd166; outline-offset: 1px; }
+.pick.is-drop-target input[type='text'] { border-color: #ffd166; border-style: dashed; }

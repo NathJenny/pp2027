@@ -23,7 +23,23 @@ const rows = [];
 const removeBtns = [];
 for (let i = 0; i < MAX_PICKS; i += 1) {
   const li = document.createElement('li');
-  li.className = i < PP.FAVORITES ? 'pick is-favorite' : 'pick';
+  const slot = PP.slotOf(i);
+  li.className = slot ? `pick is-${slot}` : 'pick';
+  // Titre de section avant les coups de cœur, les « seul contre tous » et les autres noms.
+  const group = PP.SLOT_GROUPS.find((g) => g.start === i);
+  if (group) {
+    const head = document.createElement('li');
+    head.className = `pick-group pick-group-${group.id}`;
+    head.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('span');
+    title.className = 'pick-group-title';
+    title.textContent = group.title;
+    const text = document.createElement('span');
+    text.className = 'pick-group-text';
+    text.textContent = group.text;
+    head.append(title, text);
+    list.append(head);
+  }
   // Le numéro sert de poignée : on le glisse pour réordonner la liste.
   const num = document.createElement('span');
   num.className = 'pick-num';
@@ -70,8 +86,21 @@ function normalize(name) {
   return name.trim().replace(/\s+/g, ' ');
 }
 
+// Liste enregistrée : chaque nom garde sa case (les cases vides restent vides), sauf celles de la fin.
 function currentPicks() {
-  return inputs.map((input) => normalize(input.value)).filter(Boolean);
+  const picks = inputs.map((input) => normalize(input.value));
+  while (picks.length && !picks[picks.length - 1]) picks.pop();
+  return picks;
+}
+
+function filledCount() {
+  return inputs.filter((input) => normalize(input.value)).length;
+}
+
+function normalizeSaved(picks) {
+  const list = (picks || []).map((p) => normalize(p || ''));
+  while (list.length && !list[list.length - 1]) list.pop();
+  return list;
 }
 
 function fill(picks) {
@@ -90,21 +119,17 @@ function setValues(vals) {
   });
 }
 
-// Déplace le nom de la case `from` vers la case `to` (les autres glissent d'un cran).
-function move(from, to) {
-  if (from === to) return;
+// Échange les noms de deux cases.
+function swap(a, b) {
+  if (a === b) return;
   const vals = values();
-  const [item] = vals.splice(from, 1);
-  vals.splice(to, 0, item);
+  [vals[a], vals[b]] = [vals[b], vals[a]];
   setValues(vals);
 }
 
-// Supprime un nom : les suivants remontent, les cases vides restent en bas.
+// Supprime un nom : la case se vide, les autres noms restent à leur place (chaque case a un rôle).
 function removeAt(index) {
-  const vals = values();
-  vals.splice(index, 1);
-  vals.push('');
-  setValues(vals);
+  inputs[index].value = '';
 }
 
 function isDirty() {
@@ -220,10 +245,10 @@ function choose(artist) {
 
 // ---------- Affichage de l'état ----------
 function render() {
-  const picks = currentPicks();
+  const filled = filledCount();
   const dupes = findDuplicates();
-  countEl.textContent = picks.length;
-  bar.style.width = `${(picks.length / MAX_PICKS) * 100}%`;
+  countEl.textContent = filled;
+  bar.style.width = `${(filled / MAX_PICKS) * 100}%`;
 
   let potential = 0;
   inputs.forEach((input, i) => {
@@ -238,14 +263,20 @@ function render() {
       return;
     }
     const base = artist ? PP.POINTS[artist.t] : PP.POINTS.out;
-    const favorite = i < PP.FAVORITES;
-    const pts = favorite ? base * PP.FAVORITE_MULTIPLIER : base;
+    // Coup de cœur : toujours doublé. Seul contre tous : doublé si personne d'autre ne l'a mis (gain maximum affiché).
+    const slot = PP.slotOf(i);
+    const pts = slot === 'favorite' ? base * PP.FAVORITE_MULTIPLIER : slot === 'solo' ? base * PP.SOLO_MULTIPLIER : base;
     potential += dupes.has(i) ? 0 : pts;
     badge.hidden = false;
     badge.textContent = `+${pts}`;
-    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}${favorite ? ' is-favorite' : ''}`;
+    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}${slot ? ` is-${slot}` : ''}`;
     const label = artist ? PP.TIER_LABELS[artist.t] : 'Hors base : pari audacieux';
-    badge.title = favorite ? `${label}, coup de cœur : points doublés` : label;
+    badge.title =
+      slot === 'favorite'
+        ? `${label}, coup de cœur : points doublés`
+        : slot === 'solo'
+          ? `${label} : +${base}, ou +${pts} si tu es le seul à l’avoir mis`
+          : label;
   });
   potentialEl.textContent = potential;
 
@@ -290,7 +321,7 @@ form.addEventListener('submit', async (event) => {
   render();
   try {
     const player = await PP.savePicks(currentPicks());
-    savedPicks = player.picks;
+    savedPicks = normalizeSaved(player.picks);
     fill(savedPicks);
   } catch (err) {
     errorEl.textContent = err.message;
@@ -315,9 +346,7 @@ list.addEventListener('click', (event) => {
   errorEl.textContent = '';
   removeAt(index);
   render();
-  // Le focus va sur la case qui a pris la place, ou sur la première case vide.
-  const target = normalize(inputs[index].value) ? inputs[index] : inputs[currentPicks().length];
-  if (target) target.focus();
+  inputs[index].focus();
 });
 
 // ---------- Réordonner en glissant le numéro (souris et tactile) ----------
@@ -344,27 +373,30 @@ list.addEventListener('pointerdown', (event) => {
   rows[index].classList.add('is-dragging');
 });
 
+// On montre la case visée ; au lâcher, les deux cases échangent leur nom
+// (chaque case a un rôle : rien ne change de section par accident).
 list.addEventListener('pointermove', (event) => {
   if (!drag || event.pointerId !== drag.pointerId) return;
-  // On ne dépose pas un nom après les cases vides.
-  const last = Math.max(0, currentPicks().length - 1);
-  const target = Math.min(rowIndexAt(event.clientY), last);
-  if (target === drag.index) return;
-  rows[drag.index].classList.remove('is-dragging');
-  move(drag.index, target);
-  drag.index = target;
-  rows[target].classList.add('is-dragging');
-  render();
+  const target = rowIndexAt(event.clientY);
+  if (target === drag.target) return;
+  if (drag.target !== undefined) rows[drag.target].classList.remove('is-drop-target');
+  drag.target = target;
+  if (target !== drag.index) rows[target].classList.add('is-drop-target');
 });
 
-function endDrag(event) {
+function endDrag(event, cancelled) {
   if (!drag || event.pointerId !== drag.pointerId) return;
   rows[drag.index].classList.remove('is-dragging');
+  if (drag.target !== undefined) rows[drag.target].classList.remove('is-drop-target');
   list.classList.remove('is-sorting');
+  if (!cancelled && drag.target !== undefined && drag.target !== drag.index) {
+    swap(drag.index, drag.target);
+    render();
+  }
   drag = null;
 }
-list.addEventListener('pointerup', endDrag);
-list.addEventListener('pointercancel', endDrag);
+list.addEventListener('pointerup', (event) => endDrag(event, false));
+list.addEventListener('pointercancel', (event) => endDrag(event, true));
 
 list.addEventListener('focusin', (event) => {
   if (inputs.includes(event.target) && event.target !== suggestionInput) closeSuggestions();
@@ -391,12 +423,12 @@ list.addEventListener('keydown', (event) => {
     event.preventDefault();
     closeSuggestions();
   } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !closed()) {
-    // Alt + flèche : déplace le nom vers le haut ou le bas.
+    // Alt + flèche : échange le nom avec la case du dessus ou du dessous.
     event.preventDefault();
     const to = index + (event.key === 'ArrowUp' ? -1 : 1);
-    if (!normalize(event.target.value) || to < 0 || to >= currentPicks().length) return;
+    if (!normalize(event.target.value) || to < 0 || to >= MAX_PICKS) return;
     closeSuggestions();
-    move(index, to);
+    swap(index, to);
     render();
     inputs[to].focus();
   } else if (event.key === 'Enter') {
@@ -420,7 +452,7 @@ window.addEventListener('beforeunload', (event) => {
 async function start() {
   const cached = PP.getPlayer();
   if (cached) {
-    savedPicks = cached.picks || [];
+    savedPicks = normalizeSaved(cached.picks);
     fill(savedPicks);
   }
   if (closed()) lock();
@@ -431,7 +463,7 @@ async function start() {
   const player = await PP.requirePlayer();
   if (player) {
     const dirty = isDirty();
-    savedPicks = player.picks || [];
+    savedPicks = normalizeSaved(player.picks);
     if (!dirty) fill(savedPicks);
   }
   render();
