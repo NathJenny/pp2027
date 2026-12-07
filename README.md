@@ -58,7 +58,7 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 ## Résultats
 
 - Coups de cœur : les 3 premiers noms de chaque liste rapportent le double.
-- Seul contre tous : un artiste à l'affiche trouvé par un seul joueur rapporte le double (cumulable avec le coup de cœur).
+- Seul contre tous : un artiste à l'affiche trouvé par un seul joueur rapporte le double, seulement hors coups de cœur (pas de cumul).
 - Après la publication, chaque joueur peut revoir l'annonce avec « Revoir l'annonce des résultats ».
 - Le soir des résultats, `classement.html` propose une révélation pas à pas : les trophées (artiste le plus choisi, artiste le moins connu trouvé, coup de génie, grand oublié, gros flop, roi des pépites, cœur qui a vu juste, lanterne rouge), puis le podium de la 3e à la 1re place.
 

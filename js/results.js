@@ -38,9 +38,10 @@ const PPResults = {
 
     for (const p of players) {
       for (const h of p.hits.values()) {
-        // Seul joueur à avoir mis ce nom (il faut au moins 2 joueurs) : points doublés, cumulable avec le coup de cœur.
-        h.solo = players.length > 1 && finders.get(h.key) === 1;
-        h.points = h.base * (h.favorite ? PP.FAVORITE_MULTIPLIER : 1) * (h.solo ? PP.SOLO_MULTIPLIER : 1);
+        // Seul joueur à avoir mis ce nom (il faut au moins 2 joueurs) : points doublés.
+        // Ce bonus vaut seulement hors coups de cœur : les deux ne se cumulent jamais.
+        h.solo = !h.favorite && players.length > 1 && finders.get(h.key) === 1;
+        h.points = h.base * (h.favorite ? PP.FAVORITE_MULTIPLIER : h.solo ? PP.SOLO_MULTIPLIER : 1);
       }
       p.hits = [...p.hits.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'fr'));
       p.points = p.hits.reduce((sum, h) => sum + h.points, 0);
