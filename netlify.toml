@@ -1,10 +1,23 @@
-# Site statique : Netlify publie la racine telle quelle, sans étape de build.
+# Netlify publie dist/, préparé par tools/build-site.mjs (seulement les fichiers servis aux joueurs).
 [build]
-  publish = "."
-  command = ""
+  command = "node tools/build-site.mjs"
+  publish = "dist"
 
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"
+
+# La page admin ne doit pas être indexée.
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+# La base d'artistes change rarement : on la met en cache une heure.
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

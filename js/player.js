@@ -51,6 +51,7 @@ const PP = {
     too_many_picks: 'Tu ne peux pas annoncer plus de 20 artistes.',
     unknown_player: 'Ton inscription est introuvable sur cet appareil.',
     forbidden: 'Code admin incorrect.',
+    bad_invite: 'Mot de passe du jeu incorrect. Demande-le à l’organisateur.',
     network: 'Connexion impossible. Vérifie ta connexion et réessaie.',
   },
 
@@ -137,8 +138,8 @@ const PP = {
     return err;
   },
 
-  async register(pseudo) {
-    const result = await PP.rpc('pp2027_register', { p_pseudo: pseudo });
+  async register(pseudo, invite) {
+    const result = await PP.rpc('pp2027_register', { p_pseudo: pseudo, p_invite: invite });
     PP.write(PP.TOKEN_KEY, result.token);
     PP.write(PP.LEGACY_PSEUDO_KEY, null);
     return PP.setPlayer(result.player);
@@ -158,7 +159,8 @@ const PP = {
 
   // ---------- Résultats ----------
   results(adminCode) {
-    return PP.rpc('pp2027_results', { p_code: adminCode || null });
+    // Réservé aux joueurs inscrits (clé de l'appareil) et à l'admin (code).
+    return PP.rpc('pp2027_results', { p_code: adminCode || null, p_token: adminCode ? null : PP.getToken() });
   },
 
   // ---------- Pages internes ----------

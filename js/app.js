@@ -10,6 +10,8 @@ const submit = document.getElementById('pseudo-submit');
 const cancel = document.getElementById('pseudo-cancel');
 const locked = document.getElementById('pseudo-locked');
 const chip = document.getElementById('player-chip');
+const inviteField = document.getElementById('invite-field');
+const inviteInput = document.getElementById('invite');
 
 // 'first' = inscription, 'rename' = changement unique.
 let mode = 'first';
@@ -29,6 +31,7 @@ function showForm(nextMode, prefill) {
   onboardingText.classList.toggle('warning-text', renaming);
   submit.textContent = submitLabel();
   cancel.hidden = !renaming;
+  inviteField.hidden = renaming;
   error.textContent = '';
   locked.hidden = true;
 
@@ -65,18 +68,25 @@ form.addEventListener('submit', async (event) => {
     input.focus();
     return;
   }
+  const invite = inviteInput.value.trim();
+  if (mode === 'first' && !invite) {
+    error.textContent = 'Entre le mot de passe du jeu, donné par l’organisateur.';
+    inviteInput.focus();
+    return;
+  }
 
   busy = true;
   submit.textContent = 'Enregistrement…';
   try {
-    const player = mode === 'rename' ? await PP.rename(pseudo) : await PP.register(pseudo);
+    const player = mode === 'rename' ? await PP.rename(pseudo) : await PP.register(pseudo, invite);
+    inviteInput.value = '';
     showHome(player);
   } catch (err) {
     if (err.code === 'unknown_player') {
       showForm('first', pseudo);
     }
     error.textContent = err.message;
-    input.focus();
+    (err.code === 'bad_invite' ? inviteInput : input).focus();
   } finally {
     busy = false;
     submit.textContent = submitLabel();

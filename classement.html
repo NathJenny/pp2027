@@ -44,6 +44,11 @@
   <script src="js/results.js"></script>
   <script>
     (async () => {
+      // Classement réservé aux joueurs inscrits.
+      if (!PP.getToken()) {
+        window.location.replace('index.html');
+        return;
+      }
       const player = PP.getPlayer();
       document.querySelectorAll('[data-pseudo]').forEach((el) => {
         el.textContent = player ? player.pseudo : '';
@@ -62,6 +67,10 @@
         PPResults.render(document.getElementById('ranking'), players, player && player.pseudo);
         document.getElementById('published').hidden = false;
       } catch (err) {
+        if (err.code === 'unknown_player') {
+          window.location.replace('index.html');
+          return;
+        }
         const box = document.getElementById('results-error');
         box.textContent = err.message;
         box.hidden = false;

@@ -27,6 +27,10 @@
       <form id="onboarding-form" novalidate>
         <label for="pseudo">Ton pseudo</label>
         <input type="text" id="pseudo" name="pseudo" maxlength="20" autocomplete="nickname" placeholder="Nathan" required>
+        <div id="invite-field">
+          <label for="invite" style="margin-top:12px">Mot de passe du jeu</label>
+          <input type="text" id="invite" name="invite" autocomplete="off" spellcheck="false" class="secret-input" placeholder="Donné par l'organisateur">
+        </div>
         <p class="field-error" id="pseudo-error" role="alert"></p>
         <div class="actions">
           <button class="btn btn-primary" type="submit" id="pseudo-submit">C'est parti</button>
