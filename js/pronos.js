@@ -1,5 +1,6 @@
-// PP2027 — saisie et enregistrement des 20 artistes.
+// PP2027 — saisie des 20 artistes, suggestions depuis la base d'artistes, points potentiels.
 const MAX_PICKS = 20;
+const MAX_SUGGESTIONS = 6;
 
 const form = document.getElementById('picks-form');
 const list = document.getElementById('picks-list');
@@ -7,15 +8,19 @@ const countEl = document.getElementById('picks-count');
 const stateEl = document.getElementById('picks-state');
 const bar = document.getElementById('progress-bar');
 const hint = document.getElementById('picks-hint');
+const potentialEl = document.getElementById('picks-potential');
 const errorEl = document.getElementById('picks-error');
 const saveBtn = document.getElementById('picks-save');
 
 let savedPicks = [];
 let busy = false;
+let artists = [];
+let artistByKey = new Map();
 const closed = () => Date.now() >= PP.DEADLINE.getTime();
 
 // ---------- Construction des 20 cases ----------
 const inputs = [];
+const badges = [];
 for (let i = 0; i < MAX_PICKS; i += 1) {
   const li = document.createElement('li');
   li.className = 'pick';
@@ -29,11 +34,27 @@ for (let i = 0; i < MAX_PICKS; i += 1) {
   input.autocomplete = 'off';
   input.spellcheck = false;
   input.setAttribute('aria-label', `Artiste ${i + 1}`);
-  input.placeholder = i === 0 ? 'Nom de l’artiste' : '';
-  li.append(num, input);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', 'suggestions');
+  input.placeholder = i === 0 ? 'Tape un nom d’artiste…' : '';
+  const badge = document.createElement('span');
+  badge.className = 'pick-points';
+  badge.hidden = true;
+  li.append(num, input, badge);
   list.append(li);
   inputs.push(input);
+  badges.push(badge);
 }
+
+// Liste de suggestions, déplacée sous la case active.
+const suggestions = document.createElement('ul');
+suggestions.id = 'suggestions';
+suggestions.className = 'suggestions';
+suggestions.setAttribute('role', 'listbox');
+suggestions.hidden = true;
+let suggestionItems = [];
+let activeSuggestion = -1;
+let suggestionInput = null;
 
 function normalize(name) {
   return name.trim().replace(/\s+/g, ' ');
@@ -53,15 +74,21 @@ function isDirty() {
   return JSON.stringify(currentPicks()) !== JSON.stringify(savedPicks);
 }
 
-// Doublons (sans tenir compte des majuscules ni des accents).
+function lookup(name) {
+  return artistByKey.get(PP.artistKey(name)) || null;
+}
+
+function pointsFor(name) {
+  const artist = lookup(name);
+  return artist ? PP.POINTS[artist.t] : PP.POINTS.out;
+}
+
+// Doublons (sans tenir compte des majuscules, accents ni ponctuation).
 function findDuplicates() {
   const seen = new Map();
   const dupes = new Set();
   inputs.forEach((input, i) => {
-    const key = normalize(input.value)
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '');
+    const key = PP.artistKey(input.value);
     if (!key) return;
     if (seen.has(key)) {
       dupes.add(i);
@@ -73,16 +100,111 @@ function findDuplicates() {
   return dupes;
 }
 
+// ---------- Suggestions ----------
+function search(query) {
+  const q = PP.artistKey(query);
+  if (q.length < 2) return [];
+  const taken = new Set(inputs.filter((el) => el !== suggestionInput).map((el) => PP.artistKey(el.value)));
+  const starts = [];
+  const words = [];
+  const contains = [];
+  for (const a of artists) {
+    if (taken.has(a.k)) continue;
+    if (a.k.startsWith(q)) starts.push(a);
+    else if (a.wordKeys.some((w) => w.startsWith(q))) words.push(a);
+    else if (a.k.includes(q)) contains.push(a);
+  }
+  const byFame = (x, y) => x.t - y.t || x.n.localeCompare(y.n, 'fr');
+  return [...starts.sort(byFame), ...words.sort(byFame), ...contains.sort(byFame)].slice(0, MAX_SUGGESTIONS);
+}
+
+function closeSuggestions() {
+  suggestions.hidden = true;
+  activeSuggestion = -1;
+  if (suggestionInput) suggestionInput.removeAttribute('aria-activedescendant');
+}
+
+function highlight(index) {
+  activeSuggestion = index;
+  suggestionItems.forEach((li, i) => li.classList.toggle('is-active', i === index));
+  if (suggestionInput) {
+    if (index >= 0) suggestionInput.setAttribute('aria-activedescendant', suggestionItems[index].id);
+    else suggestionInput.removeAttribute('aria-activedescendant');
+  }
+}
+
+function openSuggestions(input) {
+  suggestionInput = input;
+  const results = closed() ? [] : search(input.value);
+  suggestions.replaceChildren();
+  suggestionItems = results.map((a, i) => {
+    const li = document.createElement('li');
+    li.id = `suggestion-${i}`;
+    li.setAttribute('role', 'option');
+    li.className = 'suggestion';
+    const name = document.createElement('span');
+    name.className = 'suggestion-name';
+    name.textContent = a.n;
+    const meta = document.createElement('span');
+    meta.className = 'suggestion-meta';
+    meta.textContent = a.g;
+    const pts = document.createElement('span');
+    pts.className = `points-tag tier-${a.t}`;
+    pts.textContent = `+${PP.POINTS[a.t]}`;
+    li.append(name, meta, pts);
+    // mousedown plutôt que click : la case garde le focus.
+    li.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      choose(a);
+    });
+    suggestions.append(li);
+    return li;
+  });
+  if (!results.length) {
+    closeSuggestions();
+    return;
+  }
+  input.closest('.pick').append(suggestions);
+  suggestions.hidden = false;
+  highlight(-1);
+}
+
+function choose(artist) {
+  const input = suggestionInput;
+  if (!input) return;
+  input.value = artist.n;
+  closeSuggestions();
+  render();
+  const next = inputs[inputs.indexOf(input) + 1];
+  if (next && !normalize(next.value)) next.focus();
+}
+
 // ---------- Affichage de l'état ----------
 function render() {
   const picks = currentPicks();
   const dupes = findDuplicates();
   countEl.textContent = picks.length;
   bar.style.width = `${(picks.length / MAX_PICKS) * 100}%`;
+
+  let potential = 0;
   inputs.forEach((input, i) => {
+    const name = normalize(input.value);
     input.classList.toggle('is-dup', dupes.has(i));
-    input.closest('.pick').classList.toggle('is-filled', Boolean(normalize(input.value)));
+    input.closest('.pick').classList.toggle('is-filled', Boolean(name));
+    const badge = badges[i];
+    if (!name || !artists.length) {
+      badge.hidden = true;
+      return;
+    }
+    const artist = lookup(name);
+    const pts = artist ? PP.POINTS[artist.t] : PP.POINTS.out;
+    potential += dupes.has(i) ? 0 : pts;
+    badge.hidden = false;
+    badge.textContent = `+${pts}`;
+    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}`;
+    badge.title = artist ? PP.TIER_LABELS[artist.t] : 'Hors base : pari audacieux';
   });
+  potentialEl.textContent = potential;
 
   if (closed()) {
     stateEl.textContent = 'Fermé';
@@ -104,6 +226,7 @@ function lock() {
   inputs.forEach((input) => {
     input.readOnly = true;
   });
+  closeSuggestions();
   hint.textContent = 'Les pronos sont fermés depuis le mercredi 10 mars 2027 à midi. Voici ta liste définitive.';
 }
 
@@ -111,6 +234,7 @@ function lock() {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || closed()) return;
+  closeSuggestions();
   errorEl.textContent = '';
 
   if (findDuplicates().size) {
@@ -133,19 +257,47 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-list.addEventListener('input', () => {
+list.addEventListener('input', (event) => {
   errorEl.textContent = '';
   render();
+  if (inputs.includes(event.target)) openSuggestions(event.target);
 });
 
-// Entrée passe à la case suivante plutôt que d'envoyer le formulaire.
+list.addEventListener('focusin', (event) => {
+  if (inputs.includes(event.target) && event.target !== suggestionInput) closeSuggestions();
+});
+
+list.addEventListener('focusout', (event) => {
+  if (inputs.includes(event.target)) setTimeout(() => {
+    if (!inputs.includes(document.activeElement) || document.activeElement !== suggestionInput) closeSuggestions();
+  }, 0);
+});
+
 list.addEventListener('keydown', (event) => {
-  if (event.key !== 'Enter') return;
   const index = inputs.indexOf(event.target);
   if (index === -1) return;
-  event.preventDefault();
-  if (index < MAX_PICKS - 1) inputs[index + 1].focus();
-  else saveBtn.focus();
+  const open = !suggestions.hidden && suggestionInput === event.target;
+
+  if (open && event.key === 'ArrowDown') {
+    event.preventDefault();
+    highlight((activeSuggestion + 1) % suggestionItems.length);
+  } else if (open && event.key === 'ArrowUp') {
+    event.preventDefault();
+    highlight(activeSuggestion <= 0 ? suggestionItems.length - 1 : activeSuggestion - 1);
+  } else if (open && event.key === 'Escape') {
+    event.preventDefault();
+    closeSuggestions();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    if (open && activeSuggestion >= 0) {
+      choose(search(event.target.value)[activeSuggestion]);
+      return;
+    }
+    closeSuggestions();
+    // Entrée passe à la case suivante plutôt que d'envoyer le formulaire.
+    if (index < MAX_PICKS - 1) inputs[index + 1].focus();
+    else saveBtn.focus();
+  }
 });
 
 window.addEventListener('beforeunload', (event) => {
@@ -162,12 +314,17 @@ async function start() {
   if (closed()) lock();
   render();
 
+  PP.loadArtists().then((rows) => {
+    artists = rows.map((a) => ({ ...a, wordKeys: a.n.split(/[\s\-–/]+/).map(PP.artistKey).filter(Boolean) }));
+    artistByKey = new Map(artists.map((a) => [a.k, a]));
+    render();
+  });
+
   const player = await PP.requirePlayer();
-  if (player && !isDirty()) {
+  if (player) {
+    const dirty = isDirty();
     savedPicks = player.picks || [];
-    fill(savedPicks);
-  } else if (player) {
-    savedPicks = player.picks || [];
+    if (!dirty) fill(savedPicks);
   }
   render();
 }

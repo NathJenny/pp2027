@@ -21,6 +21,18 @@ Puis ouvrir http://localhost:5190.
 - `netlify.toml` : configuration du déploiement Netlify (site statique, sans build)
 - `reference/ancien-index.html` : l'ancien fichier « Paléo 2027 » (tronqué), gardé comme référence
 
+## Base d'artistes
+
+`data/artists.json` alimente les suggestions de « Mes pronos » et le barème. On y compte environ 2 600 artistes de tous genres, classés en 4 niveaux de notoriété : 1 superstar, 2 très connu, 3 connu, 4 pépite.
+- Barème : +1, +2, +3 ou +4 selon le niveau, et +5 pour un artiste absent de la base.
+- Listes sources par famille de genres : `data/sources/*.json`.
+- Corrections manuelles (artistes décédés ou séparés retirés, niveaux ajustés, ajouts) : `tools/overrides.json`.
+- Pour reconstruire la base :
+
+```powershell
+node tools/build-artists.mjs data/sources/francophone.json data/sources/urban.json data/sources/international.json data/sources/electro-metal.json data/sources/world.json
+```
+
 ## Données (Supabase)
 
 Les joueurs et leurs pronos sont dans le projet Supabase partagé avec FitDaily, dans la table `pp2027_players`.

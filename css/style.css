@@ -254,6 +254,62 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
   margin-bottom: 8px;
 }
 
+.picks-potential { margin: 0 0 8px; font-size: 0.95rem; }
+.picks-potential strong { color: #fff; }
+
+.legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.78rem; color: var(--text-muted); }
+.legend li { display: flex; align-items: center; gap: 5px; }
+
+/* Pastilles de points : du gris (superstar, peu de points) au rouge vif (hors base). */
+.points-tag {
+  display: inline-block;
+  min-width: 2.4em;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.tier-1 { background: #3a3a3a; color: #cfcfcf; }
+.tier-2 { background: #4a3a2a; color: #f0c48a; }
+.tier-3 { background: #5a3020; color: #ffab7a; }
+.tier-4 { background: #6a2424; color: #ff8a8a; }
+.tier-out { background: var(--primary); color: var(--on-primary); }
+
+.scale { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.scale li { display: flex; align-items: center; gap: 12px; }
+.scale .points-tag { font-size: 0.9rem; min-width: 2.8em; }
+
+.pick { position: relative; }
+.pick-points { flex: 0 0 auto; }
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 44px;
+  right: 0;
+  z-index: 20;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  background: #262626;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.suggestion:hover, .suggestion.is-active { background: var(--surface-2); }
+.suggestion-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.suggestion-meta { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+
 .save-error:empty { display: none; }
 .save-error {
   margin: 0 0 8px;

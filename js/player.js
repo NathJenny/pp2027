@@ -10,6 +10,33 @@ const PP = {
   // Clôture des pronos : 10 mars 2027 à 12:00, heure suisse (CET, UTC+1).
   DEADLINE: new Date('2027-03-10T12:00:00+01:00'),
 
+  // Barème : plus un artiste est connu, moins il rapporte. Hors base = pari le plus audacieux.
+  POINTS: { 1: 1, 2: 2, 3: 3, 4: 4, out: 5 },
+  TIER_LABELS: { 1: 'Superstar', 2: 'Très connu', 3: 'Connu', 4: 'Pépite', out: 'Hors base' },
+
+  // Clé de comparaison des noms : sans accents, majuscules, ponctuation ni « The » initial.
+  artistKey(name) {
+    return String(name || '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/^the\s+/, '')
+      .replace(/[^a-z0-9]+/g, '');
+  },
+
+  // Base d'artistes : [{ n, t, g, k }], chargée une seule fois.
+  _artists: null,
+  async loadArtists() {
+    if (!PP._artists) {
+      PP._artists = fetch('data/artists.json')
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows) => rows.map(([n, t, g]) => ({ n, t, g, k: PP.artistKey(n) })))
+        .catch(() => []);
+    }
+    return PP._artists;
+  },
+
   TOKEN_KEY: 'pp2027.token',
   PLAYER_KEY: 'pp2027.player',
   LEGACY_PSEUDO_KEY: 'pp2027.pseudo',
