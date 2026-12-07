@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#121212">
+  <meta name="description" content="PP2027 — les pronostics entre amis pour la programmation du Paléo 2027.">
+  <title>PP2027</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="kicker">Pronostics Paléo</p>
+    <h1>PP2027</h1>
+    <p class="subtitle">Devine la programmation du Paléo 2027 avant tout le monde.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="regles-titre">
+      <h2 id="regles-titre">Le principe</h2>
+      <ol class="steps">
+        <li><span class="step-num">20</span><span>Chaque joueur inscrit <strong>20 noms d'artistes</strong> qu'il pense voir à l'affiche.</span></li>
+        <li><span class="step-num">✓</span><span>À l'annonce de la programmation, chaque nom juste <strong>rapporte des points</strong>.</span></li>
+        <li><span class="step-num">🏆</span><span>Le meilleur pronostiqueur remporte la mise et la gloire éternelle.</span></li>
+      </ol>
+    </section>
+
+    <section class="card card-muted" aria-live="polite">
+      <h2>Bientôt</h2>
+      <p>Les inscriptions et le classement arrivent. Le site est en construction.</p>
+      <p class="status" id="status">Chargement…</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>PP2027 · projet entre amis, non affilié au Paléo Festival Nyon.</p>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
