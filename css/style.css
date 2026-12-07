@@ -301,7 +301,7 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
 .legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.78rem; color: var(--text-muted); }
 .legend li { display: flex; align-items: center; gap: 5px; }
 
-/* Pastilles de points : du gris (superstar, peu de points) au rouge vif (hors base). */
+/* Une couleur par niveau : gris (superstar), bleu, vert, violet (pépite), rouge (hors base). */
 .points-tag {
   display: inline-block;
   min-width: 2.4em;
@@ -312,10 +312,10 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
   padding: 2px 7px;
   font-variant-numeric: tabular-nums;
 }
-.tier-1 { background: #3a3a3a; color: #cfcfcf; }
-.tier-2 { background: #4a3a2a; color: #f0c48a; }
-.tier-3 { background: #5a3020; color: #ffab7a; }
-.tier-4 { background: #6a2424; color: #ff8a8a; }
+.tier-1 { background: #2c3440; color: #b4c0cf; }
+.tier-2 { background: #173651; color: #5fb7ff; }
+.tier-3 { background: #17402a; color: #4fdc8a; }
+.tier-4 { background: #3a2556; color: #c79bff; }
 .tier-out { background: var(--primary); color: var(--on-primary); }
 
 .scale { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
