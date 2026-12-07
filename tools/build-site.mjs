@@ -15,6 +15,6 @@ for (const file of readdirSync(root)) {
 }
 cpSync(join(root, 'css'), join(dist, 'css'), { recursive: true });
 cpSync(join(root, 'js'), join(dist, 'js'), { recursive: true });
-cpSync(join(root, 'data', 'artists.json'), join(dist, 'data', 'artists.json'));
+cpSync(join(root, 'data', 'idx'), join(dist, 'data', 'idx'), { recursive: true });
 
 console.log('dist/ prêt :', readdirSync(dist).join(', '));

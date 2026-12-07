@@ -70,6 +70,19 @@ a { color: var(--primary); }
   font-weight: 600;
 }
 
+.pot { margin: 6px 0 0; text-align: center; font-weight: 800; color: #7bd88f; }
+.invite-feedback { margin: 0; font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+.invite-feedback:empty { display: none; }
+.fav-dot { color: #ff8fa3; font-weight: 900; }
+.pick.is-favorite .pick-num { box-shadow: 0 0 0 2px #ff8fa3; }
+.pick.is-favorite .pick-num::after { content: '♥'; position: absolute; transform: translate(13px, -13px); font-size: 0.7rem; color: #ff8fa3; }
+.pick-num { position: relative; }
+.points-tag.is-favorite { outline: 2px solid #ff8fa3; outline-offset: 1px; }
+.paid-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.paid-label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 8px; cursor: pointer; }
+.paid-label input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+.paid-name { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+
 .poster-tagline {
   margin: 10px 0 0;
   font-weight: 600;
@@ -430,3 +443,23 @@ textarea:focus { outline: none; border-color: var(--primary); }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 [hidden] { display: none !important; }
+
+/* ---------- Révélation et trophées ---------- */
+.reveal h2 { margin-top: 0; }
+.reveal-step { margin: 0 0 10px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+.reveal-card { min-height: 150px; display: grid; align-items: center; margin-bottom: 14px; }
+.reveal-card.is-in > * { animation: reveal-in 0.5s ease-out both; }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: none; } }
+.reveal-card .award { font-size: 1.1rem; }
+.reveal-card .award-icon { font-size: 2.4rem; }
+.reveal-place { text-align: center; padding: 18px 12px; border-radius: 12px; background: var(--surface-2); }
+.reveal-place.rank-1 { background: var(--primary); color: var(--on-primary); }
+.reveal-rank { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85rem; }
+.reveal-name { margin: 6px 0; font-size: 2rem; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
+.reveal-points { margin: 0; font-weight: 700; }
+.awards { display: grid; gap: 8px; margin-bottom: 16px; }
+.award { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.award-icon { font-size: 1.6rem; line-height: 1; color: #ff8fa3; }
+.award-title { margin: 0; font-weight: 800; }
+.award-text { margin: 2px 0 0; color: var(--text-muted); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .reveal-card.is-in > * { animation: none; } }

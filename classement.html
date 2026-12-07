@@ -24,9 +24,31 @@
       <p style="margin:0"><strong id="player-count">0</strong> joueurs ont déjà fait leurs pronos.</p>
     </section>
 
+    <!-- Révélation pas à pas : trophées, puis le podium de la 3e à la 1re place -->
+    <section class="card reveal" id="reveal" hidden>
+      <div id="reveal-start">
+        <h2>Les résultats sont tombés !</h2>
+        <p class="muted" id="reveal-intro" style="margin:0 0 14px"></p>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="reveal-go">Lancer la révélation</button>
+          <button class="btn btn-secondary" type="button" id="reveal-skip">Tout voir directement</button>
+        </div>
+      </div>
+      <div id="reveal-stage" hidden>
+        <p class="reveal-step" id="reveal-step"></p>
+        <div class="reveal-card" id="reveal-card" aria-live="polite"></div>
+        <div class="actions">
+          <button class="btn btn-primary" type="button" id="reveal-next">Suivant</button>
+        </div>
+      </div>
+    </section>
+
     <section id="published" hidden>
       <p class="muted results-intro" id="results-intro"></p>
+      <p class="pot" id="pot" hidden></p>
       <div id="ranking"></div>
+      <h2 class="section-title">Les trophées</h2>
+      <div class="awards" id="awards"></div>
     </section>
 
     <p class="notice" id="results-error" role="alert" hidden></p>
@@ -43,6 +65,72 @@
   <script src="js/player.js"></script>
   <script src="js/results.js"></script>
   <script>
+    // Révélation une seule fois par appareil ; ensuite tout s'affiche directement.
+    const REVEALED_KEY = 'pp2027.revealed';
+    function showAll() {
+      document.getElementById('reveal').hidden = true;
+      document.getElementById('published').hidden = false;
+      PP.write(REVEALED_KEY, '1');
+    }
+
+    function startReveal(players, awards, data) {
+      if (PP.read(REVEALED_KEY) || !players.length) {
+        showAll();
+        return;
+      }
+      // Étapes : chaque trophée, puis les places 3, 2 et 1 (égalités regroupées).
+      const steps = awards.map((a) => ({ label: 'Trophée', card: PPResults.awardCard(a) }));
+      for (const rank of [3, 2, 1]) {
+        const winners = players.filter((p) => p.rank === rank);
+        if (!winners.length) continue;
+        const card = document.createElement('div');
+        card.className = `reveal-place rank-${rank}`;
+        const place = document.createElement('p');
+        place.className = 'reveal-rank';
+        place.textContent = rank === 1 ? '1re place' : `${rank}e place`;
+        const names = document.createElement('p');
+        names.className = 'reveal-name';
+        names.textContent = winners.map((p) => p.pseudo).join(' & ');
+        const pts = document.createElement('p');
+        pts.className = 'reveal-points';
+        const w = winners[0];
+        const nb = w.hits.length;
+        pts.textContent = `${w.points} point${w.points > 1 ? 's' : ''} · ${nb} artiste${nb > 1 ? 's' : ''} juste${nb > 1 ? 's' : ''}`;
+        card.append(place, names, pts);
+        steps.push({ label: rank === 1 ? 'Et le grand vainqueur est…' : 'Le podium', card });
+      }
+
+      const section = document.getElementById('reveal');
+      const stage = document.getElementById('reveal-stage');
+      const next = document.getElementById('reveal-next');
+      document.getElementById('reveal-intro').textContent =
+        `${data.lineup.length} artistes à l'affiche, ${players.length} joueurs. Prêt ?`;
+      section.hidden = false;
+      let i = -1;
+      function step() {
+        i += 1;
+        if (i >= steps.length) {
+          showAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+        document.getElementById('reveal-step').textContent = `${steps[i].label} · ${i + 1} / ${steps.length}`;
+        const holder = document.getElementById('reveal-card');
+        holder.replaceChildren(steps[i].card);
+        holder.classList.remove('is-in');
+        void holder.offsetWidth; // relance l'animation
+        holder.classList.add('is-in');
+        next.textContent = i === steps.length - 1 ? 'Voir le classement complet' : 'Suivant';
+      }
+      document.getElementById('reveal-go').addEventListener('click', () => {
+        document.getElementById('reveal-start').hidden = true;
+        stage.hidden = false;
+        step();
+      });
+      next.addEventListener('click', step);
+      document.getElementById('reveal-skip').addEventListener('click', showAll);
+    }
+
     (async () => {
       // Classement réservé aux joueurs inscrits.
       if (!PP.getToken()) {
@@ -62,10 +150,17 @@
           return;
         }
         const players = PPResults.score(data);
+        const awards = PPResults.awards(data, players);
         document.getElementById('results-intro').textContent =
           `${data.lineup.length} artistes à l'affiche · ${players.length} joueurs. Touche un joueur pour voir ses artistes justes.`;
+        if (data.paidCount > 0) {
+          const pot = document.getElementById('pot');
+          pot.textContent = `Cagnotte : ${data.paidCount * PP.ENTRY_FEE} CHF (1er 60 %, 2e 25 %, 3e 15 %)`;
+          pot.hidden = false;
+        }
         PPResults.render(document.getElementById('ranking'), players, player && player.pseudo);
-        document.getElementById('published').hidden = false;
+        PPResults.renderAwards(document.getElementById('awards'), awards);
+        startReveal(players, awards, data);
       } catch (err) {
         if (err.code === 'unknown_player') {
           window.location.replace('index.html');

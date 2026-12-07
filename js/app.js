@@ -113,6 +113,7 @@ chip.addEventListener('click', () => {
 // Seuls comptent les joueurs qui ont déjà inscrit au moins un artiste.
 const playersCount = document.getElementById('players-count');
 let countLoaded = false;
+const pot = document.getElementById('pot');
 
 async function loadPlayerCount() {
   if (countLoaded) return;
@@ -125,10 +126,38 @@ async function loadPlayerCount() {
       ? 'Personne n’a encore fait ses pronos. À toi de lancer le jeu !'
       : `${n} joueur${n > 1 ? 's ont' : ' a'} déjà fait ${n > 1 ? 'leurs' : 'ses'} pronos.`;
     playersCount.hidden = false;
+    if (typeof data.paidCount === 'number' && data.paidCount > 0) {
+      pot.textContent = `Cagnotte : ${data.paidCount * PP.ENTRY_FEE} CHF`;
+      pot.hidden = false;
+    }
   } catch {
     countLoaded = false;
   }
 }
+
+// ---------- Invitation ----------
+// Message prêt à envoyer (WhatsApp, SMS…). Le mot de passe n'y figure pas : on l'envoie à part.
+const inviteBtn = document.getElementById('invite-btn');
+const inviteFeedback = document.getElementById('invite-feedback');
+const INVITE_TEXT = 'Je te défie aux pronos du Paléo 2027 ! Devine 20 artistes de la programmation, 5 CHF la participation, la cagnotte va aux 3 meilleurs. Je t’envoie le mot de passe du jeu à part.';
+
+inviteBtn.addEventListener('click', async () => {
+  inviteFeedback.textContent = '';
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'PP2027', text: INVITE_TEXT, url: PP.SITE_URL });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${INVITE_TEXT}\n${PP.SITE_URL}`);
+    inviteFeedback.textContent = 'Message copié ! Colle-le dans WhatsApp, puis envoie le mot de passe à part.';
+  } catch {
+    inviteFeedback.textContent = `Envoie ce lien à tes amis : ${PP.SITE_URL}`;
+  }
+});
 
 // ---------- Compte à rebours ----------
 const units = {};

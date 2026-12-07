@@ -41,6 +41,17 @@
         <button class="btn btn-primary" type="button" id="publish-btn"></button>
       </section>
 
+      <!-- Paiements TWINT -->
+      <section class="card">
+        <div class="picks-head">
+          <h2>Paiements TWINT</h2>
+          <span class="picks-state" id="paid-summary"></span>
+        </div>
+        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 5 CHF. Les joueurs voient seulement le montant de la cagnotte, jamais qui a payé.</p>
+        <ul class="paid-list" id="paid-list"></ul>
+        <p class="field-error" id="paid-error" role="alert"></p>
+      </section>
+
       <!-- 3. Programmation officielle -->
       <section class="card">
         <h2>Programmation officielle</h2>
@@ -64,6 +75,8 @@
       <section>
         <h2 class="section-title">Aperçu du classement</h2>
         <div id="ranking"></div>
+        <h2 class="section-title">Trophées</h2>
+        <div class="awards" id="awards"></div>
       </section>
     </div>
   </main>
@@ -73,6 +86,7 @@
   </footer>
 
   <script src="js/player.js"></script>
+  <script src="js/artists.js"></script>
   <script src="js/results.js"></script>
   <script src="js/admin.js" defer></script>
 </body>

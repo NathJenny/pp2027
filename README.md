@@ -53,8 +53,12 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 - Le classement n'est lisible que par les joueurs inscrits et par l'admin.
 - Pour changer le mot de passe, relancer seulement la dernière instruction du script.
 - `supabase/stats.sql` (à exécuter après `invite.sql`) : ajoute le nombre de joueurs qui ont déjà inscrit au moins un artiste, affiché sur l'accueil.
+- `supabase/payments.sql` (à exécuter après `stats.sql`) : suivi des paiements TWINT dans l'admin ; les joueurs voient seulement la cagnotte.
 
 ## Résultats
+
+- Coups de cœur : les 3 premiers noms de chaque liste rapportent le double.
+- Le soir des résultats, `classement.html` propose une révélation pas à pas : les trophées (artiste le plus choisi, artiste le moins connu trouvé, coup de génie, grand oublié, gros flop, roi des pépites, cœur qui a vu juste, lanterne rouge), puis le podium de la 3e à la 1re place.
 
 - `supabase/results.sql` : programmation officielle, correspondances de noms, publication et code admin (à exécuter après `schema.sql`).
 - `admin.html` (accès par code) : on colle la programmation annoncée, on valide les noms proches (fautes de frappe), on prévisualise le classement, puis on publie.
@@ -63,6 +67,20 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
   - chaque artiste compte une seule fois par joueur ;
   - les points dépendent du niveau de l'artiste dans la base (+5 s'il n'y est pas) ;
   - en cas d'égalité de points, le plus grand nombre d'artistes justes départage.
+
+## Grande base d'artistes (Deezer)
+
+- `tools/crawl-deezer.mjs` explore l'API publique de Deezer (sans clé) à partir de notre base et des « artistes similaires », avec le nombre de fans de chacun. Reprise automatique depuis `tools/.cache/`.
+- `tools/build-index.mjs` fusionne la base manuelle (prioritaire) et Deezer, puis découpe le tout par préfixe dans `data/idx/` : le site ne charge que le fichier des lettres tapées.
+- Niveaux selon les fans Deezer : 2 M et plus superstar, 300 k très connu, 30 k connu, en dessous pépite ; moins de 500 fans = hors base.
+
+```powershell
+node tools/crawl-deezer.mjs 400000
+```
+
+```powershell
+node tools/build-index.mjs
+```
 
 ## Déploiement
 

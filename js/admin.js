@@ -4,7 +4,6 @@ const $ = (id) => document.getElementById(id);
 
 let code = '';
 let data = null;
-let artistByKey = new Map();
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -53,22 +52,30 @@ async function open(value) {
 }
 
 // ---------- Programmation ----------
-function parseLineup() {
+// Niveaux cherchés dans la base découpée (data/idx), donc de façon asynchrone.
+async function parseLineup() {
   const seen = new Set();
-  return $('lineup-input').value
+  const names = $('lineup-input').value
     .split(/\r?\n/)
     .map((line) => line.replace(/^[\s\-•*\d.)]+/, '').trim().replace(/\s+/g, ' '))
     .filter(Boolean)
-    .map((name) => {
+    .filter((name) => {
       const key = PP.artistKey(name);
-      const known = artistByKey.get(key);
-      return { key, name: known ? known.n : name, tier: known ? known.t : null };
-    })
-    .filter((a) => a.key && !seen.has(a.key) && seen.add(a.key));
+      return key && !seen.has(key) && seen.add(key);
+    });
+  return Promise.all(
+    names.map(async (name) => {
+      const known = await PPArtists.find(name);
+      return { key: PP.artistKey(name), name: known ? known.n : name, tier: known ? known.t : null };
+    }),
+  );
 }
 
-function renderLineupPreview() {
-  const list = parseLineup();
+let previewSeq = 0;
+async function renderLineupPreview() {
+  const seq = (previewSeq += 1);
+  const list = await parseLineup();
+  if (seq !== previewSeq) return;
   const preview = $('lineup-preview');
   preview.replaceChildren();
   list.forEach((a) => {
@@ -85,7 +92,7 @@ $('lineup-input').addEventListener('input', renderLineupPreview);
 $('lineup-save').addEventListener('click', async () => {
   $('lineup-error').textContent = '';
   try {
-    await call('pp2027_admin_set_lineup', { p_lineup: parseLineup() });
+    await call('pp2027_admin_set_lineup', { p_lineup: await parseLineup() });
     $('lineup-save').textContent = 'Programmation enregistrée ✓';
     setTimeout(renderLineupPreview, 1500);
   } catch (err) {
@@ -112,6 +119,38 @@ function render() {
     : `Toi seul vois le classement. ${data.playerCount} joueurs, ${data.lineup.length} artistes à l'affiche.`;
   $('publish-btn').textContent = published ? 'Masquer les résultats' : 'Publier les résultats';
   $('publish-btn').className = `btn ${published ? 'btn-secondary' : 'btn-primary'}`;
+
+  // Paiements TWINT
+  const paidList = $('paid-list');
+  paidList.replaceChildren();
+  const players = data.players || [];
+  const paidKnown = players.some((p) => 'paid' in p);
+  const paidCount = players.filter((p) => p.paid).length;
+  $('paid-summary').textContent = paidKnown ? `${paidCount} / ${players.length} · ${paidCount * PP.ENTRY_FEE} CHF` : '';
+  if (!players.length) paidList.append(el('li', 'muted', 'Aucun joueur pour l’instant.'));
+  else if (!paidKnown) paidList.append(el('li', 'muted', 'Exécute supabase/payments.sql pour activer le suivi des paiements.'));
+  else {
+    players.forEach((p) => {
+      const li = el('li', 'paid-item');
+      const label = el('label', 'paid-label');
+      const box = el('input');
+      box.type = 'checkbox';
+      box.checked = Boolean(p.paid);
+      box.addEventListener('change', async () => {
+        $('paid-error').textContent = '';
+        try {
+          await call('pp2027_admin_set_paid', { p_pseudo: p.pseudo, p_paid: box.checked });
+        } catch (err) {
+          box.checked = !box.checked;
+          $('paid-error').textContent = err.message;
+        }
+      });
+      const n = (p.picks || []).length;
+      label.append(box, el('span', 'paid-name', p.pseudo), el('span', 'muted', `${n} / 20 artistes`));
+      li.append(label);
+      paidList.append(li);
+    });
+  }
 
   // Noms à vérifier
   const review = $('review-list');
@@ -147,14 +186,12 @@ function render() {
     aliases.append(li);
   });
 
-  PPResults.render($('ranking'), PPResults.score(data));
+  const scored = PPResults.score(data);
+  PPResults.render($('ranking'), scored);
+  PPResults.renderAwards($('awards'), PPResults.awards(data, scored));
 }
 
 // ---------- Démarrage ----------
-PP.loadArtists().then((rows) => {
-  artistByKey = new Map(rows.map((a) => [a.k, a]));
-  if (data) renderLineupPreview();
-});
 
 const saved = sessionStorage.getItem(CODE_KEY);
 if (saved) {

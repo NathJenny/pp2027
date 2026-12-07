@@ -9,17 +9,28 @@ const PPResults = {
     const players = (data.players || []).map((p) => {
       const hits = new Map(); // un artiste ne compte qu'une fois par joueur
       const misses = [];
-      for (const pick of p.picks || []) {
+      (p.picks || []).forEach((pick, index) => {
         const key = PP.artistKey(pick);
         const artist = lineup.get(key) || lineup.get(aliases[key]);
         if (artist) {
           if (!hits.has(artist.key)) {
-            hits.set(artist.key, { name: artist.name, pick, tier: artist.tier, points: PPResults.points(artist) });
+            // Les premiers noms de la liste sont des coups de cœur : points doublés.
+            const favorite = index < PP.FAVORITES;
+            const base = PPResults.points(artist);
+            hits.set(artist.key, {
+              key: artist.key,
+              name: artist.name,
+              pick,
+              tier: artist.tier,
+              favorite,
+              base,
+              points: favorite ? base * PP.FAVORITE_MULTIPLIER : base,
+            });
           }
         } else {
           misses.push(pick);
         }
-      }
+      });
       const hitList = [...hits.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'fr'));
       return {
         pseudo: p.pseudo,
@@ -41,6 +52,145 @@ const PPResults = {
 
   points(artist) {
     return artist.tier ? PP.POINTS[artist.tier] : PP.POINTS.out;
+  },
+
+  // Trophées du soir des résultats. players = résultat de score(data).
+  awards(data, players) {
+    const lineup = new Map((data.lineup || []).map((a) => [a.key, a]));
+    const aliases = data.aliases || {};
+    const plural = (n, one, many) => (n > 1 ? many : one);
+    const rarity = (tier) => (tier ? tier : 5); // hors base = le plus rare
+    const awards = [];
+
+    // Popularité des choix (un artiste compte une fois par joueur).
+    const picks = new Map(); // clé -> { name, count, inLineup }
+    for (const p of data.players || []) {
+      const seen = new Set();
+      for (const pick of p.picks || []) {
+        const raw = PP.artistKey(pick);
+        if (!raw) continue;
+        const artist = lineup.get(raw) || lineup.get(aliases[raw]);
+        const key = artist ? artist.key : raw;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const entry = picks.get(key) || { name: artist ? artist.name : pick, count: 0, inLineup: Boolean(artist) };
+        entry.count += 1;
+        picks.set(key, entry);
+      }
+    }
+    const byCount = [...picks.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr'));
+
+    const top = byCount[0];
+    if (top && top.count > 1) {
+      awards.push({
+        icon: '🎯',
+        title: 'L’artiste le plus choisi',
+        text: `${top.name}, choisi par ${top.count} joueurs… ${top.inLineup ? 'et bien à l’affiche !' : 'mais pas à l’affiche.'}`,
+      });
+    }
+
+    // Qui a trouvé quoi.
+    const finders = new Map(); // clé -> { hit, who: [] }
+    for (const p of players) {
+      for (const h of p.hits) {
+        const entry = finders.get(h.key) || { hit: h, who: [] };
+        entry.who.push(p.pseudo);
+        finders.set(h.key, entry);
+      }
+    }
+    const found = [...finders.values()];
+
+    const rarest = [...found].sort((a, b) => rarity(b.hit.tier) - rarity(a.hit.tier) || a.who.length - b.who.length)[0];
+    if (rarest) {
+      const label = rarest.hit.tier ? PP.TIER_LABELS[rarest.hit.tier].toLowerCase() : 'hors base';
+      awards.push({
+        icon: '🔍',
+        title: 'L’artiste le moins connu trouvé',
+        text: `${rarest.hit.name} (${label}), trouvé par ${rarest.who.join(', ')}.`,
+      });
+    }
+
+    const genius = found
+      .filter((f) => f.who.length === 1)
+      .sort((a, b) => b.hit.base - a.hit.base || a.hit.name.localeCompare(b.hit.name, 'fr'))[0];
+    if (genius && players.length > 1) {
+      awards.push({
+        icon: '💡',
+        title: 'Coup de génie',
+        text: `${genius.who[0]} est le seul à avoir vu venir ${genius.hit.name}.`,
+      });
+    }
+
+    const forgotten = (data.lineup || [])
+      .filter((a) => !finders.has(a.key))
+      .sort((a, b) => rarity(a.tier) - rarity(b.tier) || a.name.localeCompare(b.name, 'fr'))[0];
+    if (forgotten && picks.size) {
+      awards.push({ icon: '👻', title: 'Le grand oublié', text: `Personne n’a parié sur ${forgotten.name}.` });
+    }
+
+    // Pas deux fois le même nom : si l'artiste le plus choisi est déjà un flop, on prend le suivant.
+    const flop = byCount.find((a) => !a.inLineup && !(a === top && top.count > 1));
+    if (flop && flop.count > 1 && (data.lineup || []).length) {
+      awards.push({
+        icon: '💥',
+        title: 'Le gros flop',
+        text: `${flop.name} : ${flop.count} joueurs y croyaient, mais pas le Paléo.`,
+      });
+    }
+
+    const best = (score) =>
+      players
+        .map((p) => ({ p, n: score(p) }))
+        .filter((x) => x.n > 0)
+        .sort((a, b) => b.n - a.n || a.p.rank - b.p.rank)[0];
+
+    const gems = best((p) => p.hits.filter((h) => rarity(h.tier) >= 4).length);
+    if (gems) {
+      awards.push({
+        icon: '💎',
+        title: 'Roi des pépites',
+        text: `${gems.p.pseudo}, avec ${gems.n} ${plural(gems.n, 'pépite trouvée', 'pépites trouvées')}.`,
+      });
+    }
+
+    const heart = best((p) => p.hits.filter((h) => h.favorite).reduce((sum, h) => sum + h.points, 0));
+    if (heart) {
+      awards.push({
+        icon: '♥',
+        title: 'Le cœur qui a vu juste',
+        text: `${heart.p.pseudo} : ${heart.n} points grâce à ses coups de cœur.`,
+      });
+    }
+
+    const last = players[players.length - 1];
+    if (last && players.length > 2 && last.rank > 3) {
+      awards.push({ icon: '🍺', title: 'Lanterne rouge', text: `${last.pseudo} : la bière est offerte !` });
+    }
+    return awards;
+  },
+
+  renderAwards(container, awards) {
+    container.replaceChildren();
+    for (const a of awards) container.append(PPResults.awardCard(a));
+  },
+
+  awardCard(a) {
+    const card = document.createElement('div');
+    card.className = 'award';
+    const icon = document.createElement('span');
+    icon.className = 'award-icon';
+    icon.textContent = a.icon;
+    icon.setAttribute('aria-hidden', 'true');
+    const body = document.createElement('div');
+    const title = document.createElement('p');
+    title.className = 'award-title';
+    title.textContent = a.title;
+    const text = document.createElement('p');
+    text.className = 'award-text';
+    text.textContent = a.text;
+    body.append(title, text);
+    card.append(icon, body);
+    return card;
   },
 
   // Noms tapés par les joueurs qui ressemblent à un artiste de la programmation sans être identiques
@@ -118,7 +268,7 @@ const PPResults = {
         p.hits.forEach((h) => {
           const item = el('li');
           item.append(el('span', `points-tag ${h.tier ? `tier-${h.tier}` : 'tier-out'}`, `+${h.points}`));
-          item.append(el('span', null, h.name));
+          item.append(el('span', null, h.favorite ? `${h.name} ♥ ×${PP.FAVORITE_MULTIPLIER}` : h.name));
           hits.append(item);
         });
         body.append(hits);

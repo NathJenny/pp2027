@@ -14,8 +14,6 @@ const saveBtn = document.getElementById('picks-save');
 
 let savedPicks = [];
 let busy = false;
-let artists = [];
-let artistByKey = new Map();
 const closed = () => Date.now() >= PP.DEADLINE.getTime();
 
 // ---------- Construction des 20 cases ----------
@@ -25,7 +23,7 @@ const rows = [];
 const removeBtns = [];
 for (let i = 0; i < MAX_PICKS; i += 1) {
   const li = document.createElement('li');
-  li.className = 'pick';
+  li.className = i < PP.FAVORITES ? 'pick is-favorite' : 'pick';
   // Le numéro sert de poignée : on le glisse pour réordonner la liste.
   const num = document.createElement('span');
   num.className = 'pick-num';
@@ -113,13 +111,21 @@ function isDirty() {
   return JSON.stringify(currentPicks()) !== JSON.stringify(savedPicks);
 }
 
+// Niveau d'un nom saisi : undefined tant que sa partie de la base n'est pas chargée.
+const pendingLookups = new Set();
 function lookup(name) {
-  return artistByKey.get(PP.artistKey(name)) || null;
-}
-
-function pointsFor(name) {
-  const artist = lookup(name);
-  return artist ? PP.POINTS[artist.t] : PP.POINTS.out;
+  const artist = PPArtists.peek(name);
+  if (artist === undefined) {
+    const key = PP.artistKey(name);
+    if (key.length >= 2 && !pendingLookups.has(key)) {
+      pendingLookups.add(key);
+      PPArtists.find(name).then(() => {
+        pendingLookups.delete(key);
+        render();
+      });
+    }
+  }
+  return artist;
 }
 
 // Doublons (sans tenir compte des majuscules, accents ni ponctuation).
@@ -140,21 +146,11 @@ function findDuplicates() {
 }
 
 // ---------- Suggestions ----------
+let currentResults = [];
+let searchSeq = 0;
 function search(query) {
-  const q = PP.artistKey(query);
-  if (q.length < 2) return [];
   const taken = new Set(inputs.filter((el) => el !== suggestionInput).map((el) => PP.artistKey(el.value)));
-  const starts = [];
-  const words = [];
-  const contains = [];
-  for (const a of artists) {
-    if (taken.has(a.k)) continue;
-    if (a.k.startsWith(q)) starts.push(a);
-    else if (a.wordKeys.some((w) => w.startsWith(q))) words.push(a);
-    else if (a.k.includes(q)) contains.push(a);
-  }
-  const byFame = (x, y) => x.t - y.t || x.n.localeCompare(y.n, 'fr');
-  return [...starts.sort(byFame), ...words.sort(byFame), ...contains.sort(byFame)].slice(0, MAX_SUGGESTIONS);
+  return PPArtists.search(query, taken, MAX_SUGGESTIONS);
 }
 
 function closeSuggestions() {
@@ -172,9 +168,13 @@ function highlight(index) {
   }
 }
 
-function openSuggestions(input) {
+async function openSuggestions(input) {
   suggestionInput = input;
-  const results = closed() ? [] : search(input.value);
+  const seq = (searchSeq += 1);
+  const results = closed() ? [] : await search(input.value);
+  // Une saisie plus récente a déjà lancé sa propre recherche.
+  if (seq !== searchSeq || suggestionInput !== input) return;
+  currentResults = results;
   suggestions.replaceChildren();
   suggestionItems = results.map((a, i) => {
     const li = document.createElement('li');
@@ -232,17 +232,20 @@ function render() {
     input.closest('.pick').classList.toggle('is-filled', Boolean(name));
     removeBtns[i].hidden = !name || closed();
     const badge = badges[i];
-    if (!name || !artists.length) {
+    const artist = name ? lookup(name) : undefined;
+    if (!name || artist === undefined) {
       badge.hidden = true;
       return;
     }
-    const artist = lookup(name);
-    const pts = artist ? PP.POINTS[artist.t] : PP.POINTS.out;
+    const base = artist ? PP.POINTS[artist.t] : PP.POINTS.out;
+    const favorite = i < PP.FAVORITES;
+    const pts = favorite ? base * PP.FAVORITE_MULTIPLIER : base;
     potential += dupes.has(i) ? 0 : pts;
     badge.hidden = false;
     badge.textContent = `+${pts}`;
-    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}`;
-    badge.title = artist ? PP.TIER_LABELS[artist.t] : 'Hors base : pari audacieux';
+    badge.className = `pick-points points-tag ${artist ? `tier-${artist.t}` : 'tier-out'}${favorite ? ' is-favorite' : ''}`;
+    const label = artist ? PP.TIER_LABELS[artist.t] : 'Hors base : pari audacieux';
+    badge.title = favorite ? `${label}, coup de cœur : points doublés` : label;
   });
   potentialEl.textContent = potential;
 
@@ -399,7 +402,7 @@ list.addEventListener('keydown', (event) => {
   } else if (event.key === 'Enter') {
     event.preventDefault();
     if (open && activeSuggestion >= 0) {
-      choose(search(event.target.value)[activeSuggestion]);
+      choose(currentResults[activeSuggestion]);
       return;
     }
     closeSuggestions();
@@ -423,11 +426,7 @@ async function start() {
   if (closed()) lock();
   render();
 
-  PP.loadArtists().then((rows) => {
-    artists = rows.map((a) => ({ ...a, wordKeys: a.n.split(/[\s\-–/]+/).map(PP.artistKey).filter(Boolean) }));
-    artistByKey = new Map(artists.map((a) => [a.k, a]));
-    render();
-  });
+  PPArtists.splitPrefixes().then(render);
 
   const player = await PP.requirePlayer();
   if (player) {
