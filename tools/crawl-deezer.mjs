@@ -139,6 +139,34 @@ if (state.seededNames < base.length) {
   console.log(`base PP2027 : ${count()} artistes`);
 }
 
+// ---------- 2 bis. Balayage de la recherche : toutes les combinaisons de 2 et 3 lettres ----------
+// Chaque recherche renvoie jusqu'à 300 artistes, les plus populaires d'abord. On arrête la pagination
+// dès que la page n'apporte plus d'artistes assez suivis.
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+const queries = [];
+for (const a of LETTERS) for (const b of LETTERS) queries.push(a + b);
+for (const a of LETTERS) for (const b of LETTERS) for (const c of LETTERS) queries.push(a + b + c);
+state.sweepDone = state.sweepDone || 0;
+if (state.sweepDone < queries.length && requests < MAX_REQUESTS) {
+  const rest = queries.slice(state.sweepDone);
+  let done = state.sweepDone;
+  for (let start = 0; start < rest.length && requests < MAX_REQUESTS; start += 200) {
+    await pool(rest.slice(start, start + 200), async (q) => {
+      for (let index = 0; index < 300; index += 100) {
+        const res = await api(`/search/artist?q=${q}&limit=100&index=${index}`);
+        const page = res?.data || [];
+        for (const a of page) add(a, '');
+        if (page.length < 100 || (Number(page[page.length - 1].nb_fan) || 0) < EXPAND_MIN_FANS) break;
+      }
+      maybeSave();
+    });
+    done += Math.min(200, rest.length - start);
+    state.sweepDone = done;
+  }
+  save();
+  console.log(`balayage : ${count()} artistes`);
+}
+
 // ---------- 3. Artistes similaires, de proche en proche ----------
 while (count() < TARGET && requests < MAX_REQUESTS) {
   const batch = [];
