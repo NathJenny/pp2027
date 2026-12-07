@@ -18,10 +18,22 @@
   </header>
 
   <main>
-    <section class="card">
-      <h2><span id="picks-count">0</span> / 20 artistes</h2>
-      <p class="muted">La saisie de tes 20 noms arrive bientôt.</p>
+    <section class="card picks-summary" aria-live="polite">
+      <div class="picks-head">
+        <h2><span id="picks-count">0</span> / 20 artistes</h2>
+        <span class="picks-state" id="picks-state">Chargement…</span>
+      </div>
+      <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+      <p class="muted picks-hint" id="picks-hint">Un artiste par case. Tu peux modifier ta liste jusqu'au mercredi 10 mars 2027 à midi.</p>
     </section>
+
+    <form id="picks-form" novalidate>
+      <ol class="picks-list" id="picks-list"></ol>
+      <div class="save-bar">
+        <p class="save-error" id="picks-error" role="alert"></p>
+        <button class="btn btn-primary" type="submit" id="picks-save">Enregistrer mes pronos</button>
+      </div>
+    </form>
 
     <nav class="actions">
       <a class="btn btn-secondary" href="regles.html">Règles</a>
@@ -33,10 +45,6 @@
   </footer>
 
   <script src="js/player.js"></script>
-  <script>
-    PP.requirePlayer().then((player) => {
-      if (player) document.getElementById('picks-count').textContent = player.picks.length;
-    });
-  </script>
+  <script src="js/pronos.js" defer></script>
 </body>
 </html>

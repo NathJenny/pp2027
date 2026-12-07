@@ -215,6 +215,55 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
 .prizes li:first-child { background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .prizes li:first-child .prize-rank { color: var(--on-primary); }
 
+/* ---------- Mes pronos ---------- */
+.picks-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.picks-head h2 { margin: 0; font-size: 1.4rem; }
+.picks-state { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.picks-state[data-state='saved'] { color: #7bd88f; }
+.picks-state[data-state='dirty'] { color: #ffb3b3; }
+.picks-state[data-state='closed'] { color: var(--primary); }
+
+.progress { height: 6px; background: var(--surface-2); border-radius: 6px; margin: 12px 0; overflow: hidden; }
+.progress-bar { height: 100%; width: 0; background: var(--primary); border-radius: 6px; transition: width 0.25s; }
+.picks-hint { margin: 0; font-size: 0.85rem; }
+
+.picks-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 10px; }
+.pick-num {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.pick.is-filled .pick-num { background: var(--primary); color: var(--on-primary); }
+.pick input[type='text'] { margin: 0; padding: 11px 12px; }
+.pick input.is-dup { border-color: var(--primary); background: rgba(255, 77, 77, 0.12); }
+.pick input[readonly] { background: transparent; border-style: dashed; }
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0 16px;
+  background: linear-gradient(to top, var(--bg) 70%, transparent);
+  margin-bottom: 8px;
+}
+
+.save-error:empty { display: none; }
+.save-error {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #3a1a1a;
+  color: #ffb3b3;
+  font-size: 0.85rem;
+}
+
 .todo { font-size: 0.85rem; color: var(--text-muted); border-left: 3px solid var(--primary); padding-left: 10px; margin: 14px 0 0; }
 
 .footer { text-align: center; color: #777; font-size: 0.8rem; padding: 18px 20px 28px; }
