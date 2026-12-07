@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ff4d4d">
+  <title>Mes pronos · PP2027</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="poster poster-compact">
+    <div class="poster-top">
+      <a class="back-link" href="index.html">← Accueil</a>
+      <span class="player-chip" data-pseudo></span>
+    </div>
+    <h1 class="poster-title" style="margin-top:12px">Mes pronos</h1>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>0 / 20 artistes</h2>
+      <p class="muted">La saisie de tes 20 noms arrive bientôt.</p>
+    </section>
+
+    <nav class="actions">
+      <a class="btn btn-secondary" href="regles.html">Règles</a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <p>PP2027 · projet entre amis, non affilié au Paléo Festival Nyon.</p>
+  </footer>
+
+  <script src="js/player.js"></script>
+  <script>PP.requirePseudo();</script>
+</body>
+</html>

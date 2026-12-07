@@ -1,81 +1,198 @@
-/* PP2027 — thème sombre, rouge Paléo (repris de l'ancien fichier) */
+/* PP2027 — thème sombre, rouge Paléo, esprit affiche de festival */
 :root {
   --primary: #ff4d4d;
-  --primary-soft: rgba(255, 77, 77, 0.14);
+  --primary-dark: #e63b3b;
+  --on-primary: #121212;
   --bg: #121212;
   --surface: #1e1e1e;
   --surface-2: #2c2c2c;
   --border: #3a3a3a;
   --text: #e0e0e0;
   --text-muted: #a0a0a0;
-  --accent: #457b9d;
-  --radius: 14px;
+  --radius: 12px;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
+html { background: var(--bg); }
+
 body {
   margin: 0 auto;
   max-width: 600px;
   min-height: 100vh;
-  padding: 24px 20px 40px;
-  background:
-    radial-gradient(circle at 50% -10%, rgba(255, 77, 77, 0.22), transparent 55%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   line-height: 1.5;
+  display: flex;
+  flex-direction: column;
 }
 
-.hero { text-align: center; padding: 32px 0 24px; }
+a { color: var(--primary); }
 
-.kicker {
+/* ---------- En-tête affiche ---------- */
+.poster {
+  background: var(--primary);
+  color: var(--on-primary);
+  padding: 28px 22px 22px;
+}
+
+.poster-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.poster-kicker {
   margin: 0;
-  color: var(--text-muted);
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
   letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.poster-title {
+  margin: 10px 0 0;
+  font-size: clamp(5rem, 30vw, 9rem);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+}
+
+.poster-title span { display: block; }
+
+.poster-tagline {
+  margin: 14px 0 0;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.poster-compact { padding: 18px 22px; }
+.poster-compact .poster-title { font-size: 2.4rem; margin: 0; line-height: 1; letter-spacing: -0.02em; }
+
+.back-link {
+  color: var(--on-primary);
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.player-chip {
   font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(18, 18, 18, 0.12);
+  border: none;
+  color: var(--on-primary);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-family: inherit;
 }
 
-h1 {
-  margin: 4px 0 6px;
-  color: var(--primary);
-  font-size: clamp(3rem, 14vw, 4.5rem);
-  letter-spacing: 4px;
-  line-height: 1;
-}
-
-.subtitle { margin: 0; color: var(--text-muted); }
+/* ---------- Contenu ---------- */
+main { padding: 22px 20px 8px; flex: 1; }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 18px;
   margin-bottom: 16px;
 }
 
-.card h2 { margin: 0 0 12px; font-size: 1.15rem; }
-.card-muted { background: transparent; border-style: dashed; }
-.card-muted p { margin: 0 0 6px; color: var(--text-muted); }
+.card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.muted { color: var(--text-muted); }
 
-.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.steps li { display: flex; gap: 14px; align-items: center; }
-.steps strong { color: #fff; }
-
-.step-num {
-  flex: 0 0 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 700;
+/* ---------- Compte à rebours ---------- */
+.countdown-label {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
-.status { font-size: 0.85rem; }
+.countdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
 
-.footer { text-align: center; color: #777; font-size: 0.8rem; margin-top: 32px; }
+.countdown-unit {
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 10px 4px 8px;
+  text-align: center;
+}
 
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.countdown-value {
+  display: block;
+  font-size: clamp(1.6rem, 8vw, 2.2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.countdown-name { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+.countdown-date { margin: 10px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.countdown-closed { margin: 0; font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+
+/* ---------- Boutons ---------- */
+.actions { display: grid; gap: 10px; margin-bottom: 16px; }
+
+.btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 2px solid var(--primary);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn-secondary { background: transparent; color: var(--primary); }
+.btn-secondary:hover { background: rgba(255, 77, 77, 0.1); }
+
+/* ---------- Onboarding ---------- */
+.onboarding h2 { font-size: 1.4rem; margin: 0 0 6px; }
+.onboarding p { margin: 0 0 18px; }
+
+label { display: block; font-weight: 600; margin-bottom: 8px; color: #cfcfcf; }
+
+input[type="text"] {
+  width: 100%;
+  padding: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  font-size: 16px;
+  font-family: inherit;
+  margin-bottom: 6px;
+}
+
+input[type="text"]::placeholder { color: #777; }
+input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.25); }
+
+.field-error { min-height: 1.4em; margin: 0 0 10px; font-size: 0.85rem; color: var(--primary); }
+
+/* ---------- Règles ---------- */
+.rules { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.rules strong { color: #fff; }
+.todo { font-size: 0.85rem; color: var(--text-muted); border-left: 3px solid var(--primary); padding-left: 10px; margin: 14px 0 0; }
+
+.footer { text-align: center; color: #777; font-size: 0.8rem; padding: 18px 20px 28px; }
+
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+[hidden] { display: none !important; }

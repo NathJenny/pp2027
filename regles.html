@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ff4d4d">
+  <title>Règles · PP2027</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="poster poster-compact">
+    <div class="poster-top">
+      <a class="back-link" href="index.html">← Accueil</a>
+      <span class="player-chip" data-pseudo></span>
+    </div>
+    <h1 class="poster-title" style="margin-top:12px">Règles</h1>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Le principe</h2>
+      <ol class="rules">
+        <li>Chaque joueur inscrit <strong>20 noms d'artistes</strong> qu'il pense voir à l'affiche du Paléo 2027.</li>
+        <li>Les pronos sont modifiables jusqu'au <strong>mercredi 10 mars 2027 à midi</strong>. Ensuite, ils sont figés.</li>
+        <li>À l'annonce de la programmation, chaque nom juste <strong>rapporte des points</strong>.</li>
+        <li>Le joueur qui a le plus de points remporte le pari.</li>
+      </ol>
+      <p class="todo">Barème, mise et cas particuliers : à définir ensemble.</p>
+    </section>
+
+    <nav class="actions">
+      <a class="btn btn-primary" href="pronos.html">Faire mes pronos</a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <p>PP2027 · projet entre amis, non affilié au Paléo Festival Nyon.</p>
+  </footer>
+
+  <script src="js/player.js"></script>
+  <script>PP.requirePseudo();</script>
+</body>
+</html>

@@ -3,40 +3,61 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#ff4d4d">
   <meta name="description" content="PP2027 — les pronostics entre amis pour la programmation du Paléo 2027.">
   <title>PP2027</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="hero">
-    <p class="kicker">Pronostics Paléo</p>
-    <h1>PP2027</h1>
-    <p class="subtitle">Devine la programmation du Paléo 2027 avant tout le monde.</p>
+  <header class="poster">
+    <div class="poster-top">
+      <p class="poster-kicker">Nyon · Juillet 2027</p>
+      <button class="player-chip" id="player-chip" type="button" hidden title="Changer de pseudo"></button>
+    </div>
+    <h1 class="poster-title"><span>PP</span><span>2027</span></h1>
+    <p class="poster-tagline">20 noms. Des points. Un vainqueur.</p>
   </header>
 
   <main>
-    <section class="card" aria-labelledby="regles-titre">
-      <h2 id="regles-titre">Le principe</h2>
-      <ol class="steps">
-        <li><span class="step-num">20</span><span>Chaque joueur inscrit <strong>20 noms d'artistes</strong> qu'il pense voir à l'affiche.</span></li>
-        <li><span class="step-num">✓</span><span>À l'annonce de la programmation, chaque nom juste <strong>rapporte des points</strong>.</span></li>
-        <li><span class="step-num">🏆</span><span>Le meilleur pronostiqueur remporte la mise et la gloire éternelle.</span></li>
-      </ol>
+    <!-- Onboarding : affiché tant qu'aucun pseudo n'est enregistré -->
+    <section class="card onboarding" id="onboarding" hidden aria-labelledby="onboarding-title">
+      <h2 id="onboarding-title">Bienvenue dans le jeu</h2>
+      <p class="muted">Choisis le pseudo qui apparaîtra au classement.</p>
+      <form id="onboarding-form" novalidate>
+        <label for="pseudo">Ton pseudo</label>
+        <input type="text" id="pseudo" name="pseudo" maxlength="20" autocomplete="nickname" placeholder="Nathan" required>
+        <p class="field-error" id="pseudo-error" role="alert"></p>
+        <button class="btn btn-primary" type="submit">C'est parti</button>
+      </form>
     </section>
 
-    <section class="card card-muted" aria-live="polite">
-      <h2>Bientôt</h2>
-      <p>Les inscriptions et le classement arrivent. Le site est en construction.</p>
-      <p class="status" id="status">Chargement…</p>
-    </section>
+    <!-- Accueil : affiché une fois le pseudo choisi -->
+    <div id="home" hidden>
+      <section class="card" aria-labelledby="countdown-label">
+        <p class="countdown-label" id="countdown-label">Fin des pronos dans</p>
+        <div class="countdown" id="countdown" aria-live="off">
+          <div class="countdown-unit"><span class="countdown-value" data-unit="days">--</span><span class="countdown-name">jours</span></div>
+          <div class="countdown-unit"><span class="countdown-value" data-unit="hours">--</span><span class="countdown-name">heures</span></div>
+          <div class="countdown-unit"><span class="countdown-value" data-unit="minutes">--</span><span class="countdown-name">min</span></div>
+          <div class="countdown-unit"><span class="countdown-value" data-unit="seconds">--</span><span class="countdown-name">sec</span></div>
+        </div>
+        <p class="countdown-closed" id="countdown-closed" hidden>Les pronos sont fermés.</p>
+        <p class="countdown-date">Clôture le mercredi 10 mars 2027 à midi.</p>
+      </section>
+
+      <nav class="actions" aria-label="Actions principales">
+        <a class="btn btn-primary" href="pronos.html">Faire mes pronos</a>
+        <a class="btn btn-secondary" href="regles.html">Règles</a>
+      </nav>
+    </div>
   </main>
 
   <footer class="footer">
     <p>PP2027 · projet entre amis, non affilié au Paléo Festival Nyon.</p>
   </footer>
 
+  <script src="js/player.js"></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>
