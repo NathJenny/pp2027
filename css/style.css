@@ -34,7 +34,7 @@ a { color: var(--primary); }
 .poster {
   background: var(--primary);
   color: var(--on-primary);
-  padding: 28px 22px 22px;
+  padding: 20px 22px 18px;
 }
 
 .poster-top {
@@ -54,16 +54,24 @@ a { color: var(--primary); }
 
 .poster-title {
   margin: 10px 0 0;
-  font-size: clamp(5rem, 30vw, 9rem);
+  font-size: clamp(3.2rem, 21vw, 6.5rem);
   font-weight: 900;
   line-height: 0.85;
   letter-spacing: -0.04em;
 }
 
-.poster-title span { display: block; }
+.poster-title { display: flex; flex-wrap: wrap; column-gap: 0.22em; }
+
+.players-count {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  text-align: center;
+  font-weight: 600;
+}
 
 .poster-tagline {
-  margin: 14px 0 0;
+  margin: 10px 0 0;
   font-weight: 600;
   font-size: 1rem;
 }
@@ -245,6 +253,26 @@ input[type="text"]:focus { outline: none; border-color: var(--primary); box-shad
 .pick input[type='text'] { margin: 0; padding: 11px 12px; }
 .pick input.is-dup { border-color: var(--primary); background: rgba(255, 77, 77, 0.12); }
 .pick input[readonly] { background: transparent; border-style: dashed; }
+.pick.is-filled .pick-num { cursor: grab; touch-action: none; user-select: none; }
+.picks-list.is-locked .pick-num { cursor: default; }
+.picks-list.is-sorting, .picks-list.is-sorting * { cursor: grabbing !important; user-select: none; }
+.pick.is-dragging .pick-num { transform: scale(1.12); box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.35); }
+.pick.is-dragging input[type='text'] { border-color: var(--primary); background: var(--surface-2); }
+.pick-remove {
+  flex: 0 0 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pick-remove:hover, .pick-remove:focus-visible { background: var(--surface-2); color: #fff; }
+.pick-remove[hidden] { display: grid; visibility: hidden; }
 
 .save-bar {
   position: sticky;

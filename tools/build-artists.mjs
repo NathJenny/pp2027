@@ -19,21 +19,38 @@ export function keyOf(name) {
     .replace(/[^a-z0-9]+/g, '');
 }
 
+// Les fichiers placés après --extra (line-ups de petits festivals) ne font qu'ajouter des artistes absents :
+// ils ne changent jamais le niveau d'un artiste déjà présent, et un nouvel artiste n'y est jamais « superstar ».
 const byKey = new Map();
+const extraByKey = new Map();
 let read = 0;
+let extra = false;
 for (const file of process.argv.slice(2)) {
+  if (file === '--extra') {
+    extra = true;
+    continue;
+  }
   const list = JSON.parse(readFileSync(file, 'utf8'));
   for (const a of list) {
     const n = String(a.n || '').trim().replace(/\s+/g, ' ');
-    const t = Number(a.t);
+    let t = Number(a.t);
     if (!n || ![1, 2, 3, 4].includes(t)) continue;
     read += 1;
     const k = keyOf(n);
     if (!k) continue;
-    const prev = byKey.get(k);
-    if (!prev || t < prev.t) byKey.set(k, { n, t, g: a.g || '' });
+    if (extra) t = Math.max(t, 2);
+    const target = extra ? extraByKey : byKey;
+    const prev = target.get(k);
+    if (!prev || t < prev.t) target.set(k, { n, t, g: a.g || '' });
   }
 }
+let added = 0;
+for (const [k, a] of extraByKey) {
+  if (byKey.has(k)) continue;
+  byKey.set(k, a);
+  added += 1;
+}
+if (extraByKey.size) console.log(`festivals : ${extraByKey.size} artistes lus, ${added} nouveaux`);
 
 // Corrections manuelles : artistes retirés (décédés, séparés), niveaux corrigés, ajouts.
 const overrides = JSON.parse(readFileSync(join(root, 'tools', 'overrides.json'), 'utf8'));

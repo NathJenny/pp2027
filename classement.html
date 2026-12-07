@@ -21,7 +21,7 @@
     <section class="card" id="waiting" hidden>
       <h2>Résultats à venir</h2>
       <p class="muted" style="margin:0 0 8px">Les résultats seront donnés le soir de la conférence de presse du Paléo.</p>
-      <p style="margin:0"><strong id="player-count">0</strong> joueurs inscrits pour l'instant.</p>
+      <p style="margin:0"><strong id="player-count">0</strong> joueurs ont déjà fait leurs pronos.</p>
     </section>
 
     <section id="published" hidden>
@@ -57,7 +57,7 @@
       try {
         const data = await PP.results();
         if (!data.published) {
-          document.getElementById('player-count').textContent = data.playerCount;
+          document.getElementById('player-count').textContent = data.pickedCount ?? data.playerCount;
           document.getElementById('waiting').hidden = false;
           return;
         }

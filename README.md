@@ -24,14 +24,15 @@ Puis ouvrir http://localhost:5190.
 
 ## Base d'artistes
 
-`data/artists.json` alimente les suggestions de « Mes pronos » et le barème. On y compte environ 2 600 artistes de tous genres, classés en 4 niveaux de notoriété : 1 superstar, 2 très connu, 3 connu, 4 pépite.
+`data/artists.json` alimente les suggestions de « Mes pronos » et le barème. On y compte environ 4 700 artistes de tous genres, classés en 4 niveaux de notoriété : 1 superstar, 2 très connu, 3 connu, 4 pépite.
 - Barème : +1, +2, +3 ou +4 selon le niveau, et +5 pour un artiste absent de la base.
 - Listes sources par famille de genres : `data/sources/*.json`.
+- Line-ups de petits festivals (Suisse, France, Belgique, Europe, Amériques, Afrique, Asie, Océanie, jazz et musiques du monde) : `data/sources/festivals-*.json`. Elles ajoutent seulement des artistes absents, sans changer le niveau des autres.
 - Corrections manuelles (artistes décédés ou séparés retirés, niveaux ajustés, ajouts) : `tools/overrides.json`.
 - Pour reconstruire la base :
 
 ```powershell
-node tools/build-artists.mjs data/sources/francophone.json data/sources/urban.json data/sources/international.json data/sources/electro-metal.json data/sources/world.json
+node tools/build-artists.mjs data/sources/francophone.json data/sources/urban.json data/sources/international.json data/sources/electro-metal.json data/sources/world.json --extra data/sources/festivals-ch-fr-be.json data/sources/festivals-europe.json data/sources/festivals-ameriques.json data/sources/festivals-monde.json
 ```
 
 ## Données (Supabase)
@@ -51,6 +52,7 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 - `supabase/invite.sql` (à exécuter après `results.sql`) : l'inscription demande un mot de passe commun, donné aux amis par l'organisateur et vérifié par la base.
 - Le classement n'est lisible que par les joueurs inscrits et par l'admin.
 - Pour changer le mot de passe, relancer seulement la dernière instruction du script.
+- `supabase/stats.sql` (à exécuter après `invite.sql`) : ajoute le nombre de joueurs qui ont déjà inscrit au moins un artiste, affiché sur l'accueil.
 
 ## Résultats
 

@@ -45,6 +45,7 @@ function showForm(nextMode, prefill) {
 function showHome(player) {
   onboarding.hidden = true;
   home.hidden = false;
+  loadPlayerCount();
   chip.hidden = false;
   chip.textContent = player.pseudo;
   chip.title = player.pseudoChanged ? 'Pseudo déjà changé' : 'Changer de pseudo (une seule fois)';
@@ -107,6 +108,27 @@ chip.addEventListener('click', () => {
     locked.hidden = !locked.hidden;
   }
 });
+
+// ---------- Nombre de joueurs ----------
+// Seuls comptent les joueurs qui ont déjà inscrit au moins un artiste.
+const playersCount = document.getElementById('players-count');
+let countLoaded = false;
+
+async function loadPlayerCount() {
+  if (countLoaded) return;
+  countLoaded = true;
+  try {
+    const data = await PP.results();
+    const n = data.pickedCount;
+    if (typeof n !== 'number') return;
+    playersCount.textContent = n === 0
+      ? 'Personne n’a encore fait ses pronos. À toi de lancer le jeu !'
+      : `${n} joueur${n > 1 ? 's ont' : ' a'} déjà fait ${n > 1 ? 'leurs' : 'ses'} pronos.`;
+    playersCount.hidden = false;
+  } catch {
+    countLoaded = false;
+  }
+}
 
 // ---------- Compte à rebours ----------
 const units = {};

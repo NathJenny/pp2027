@@ -21,12 +21,16 @@ const closed = () => Date.now() >= PP.DEADLINE.getTime();
 // ---------- Construction des 20 cases ----------
 const inputs = [];
 const badges = [];
+const rows = [];
+const removeBtns = [];
 for (let i = 0; i < MAX_PICKS; i += 1) {
   const li = document.createElement('li');
   li.className = 'pick';
+  // Le numéro sert de poignée : on le glisse pour réordonner la liste.
   const num = document.createElement('span');
   num.className = 'pick-num';
   num.textContent = i + 1;
+  num.title = 'Glisse pour déplacer';
   num.setAttribute('aria-hidden', 'true');
   const input = document.createElement('input');
   input.type = 'text';
@@ -40,10 +44,18 @@ for (let i = 0; i < MAX_PICKS; i += 1) {
   const badge = document.createElement('span');
   badge.className = 'pick-points';
   badge.hidden = true;
-  li.append(num, input, badge);
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'pick-remove';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label', `Supprimer l’artiste ${i + 1}`);
+  remove.hidden = true;
+  li.append(num, input, badge, remove);
   list.append(li);
   inputs.push(input);
   badges.push(badge);
+  rows.push(li);
+  removeBtns.push(remove);
 }
 
 // Liste de suggestions, déplacée sous la case active.
@@ -68,6 +80,33 @@ function fill(picks) {
   inputs.forEach((input, i) => {
     input.value = picks[i] || '';
   });
+}
+
+function values() {
+  return inputs.map((input) => input.value);
+}
+
+function setValues(vals) {
+  inputs.forEach((input, i) => {
+    input.value = vals[i] || '';
+  });
+}
+
+// Déplace le nom de la case `from` vers la case `to` (les autres glissent d'un cran).
+function move(from, to) {
+  if (from === to) return;
+  const vals = values();
+  const [item] = vals.splice(from, 1);
+  vals.splice(to, 0, item);
+  setValues(vals);
+}
+
+// Supprime un nom : les suivants remontent, les cases vides restent en bas.
+function removeAt(index) {
+  const vals = values();
+  vals.splice(index, 1);
+  vals.push('');
+  setValues(vals);
 }
 
 function isDirty() {
@@ -191,6 +230,7 @@ function render() {
     const name = normalize(input.value);
     input.classList.toggle('is-dup', dupes.has(i));
     input.closest('.pick').classList.toggle('is-filled', Boolean(name));
+    removeBtns[i].hidden = !name || closed();
     const badge = badges[i];
     if (!name || !artists.length) {
       badge.hidden = true;
@@ -226,6 +266,7 @@ function lock() {
   inputs.forEach((input) => {
     input.readOnly = true;
   });
+  list.classList.add('is-locked');
   closeSuggestions();
   hint.textContent = 'Les pronos sont fermés depuis le mercredi 10 mars 2027 à midi. Voici ta liste définitive.';
 }
@@ -263,6 +304,65 @@ list.addEventListener('input', (event) => {
   if (inputs.includes(event.target)) openSuggestions(event.target);
 });
 
+// ---------- Suppression ----------
+list.addEventListener('click', (event) => {
+  const index = removeBtns.indexOf(event.target);
+  if (index === -1 || closed()) return;
+  closeSuggestions();
+  errorEl.textContent = '';
+  removeAt(index);
+  render();
+  // Le focus va sur la case qui a pris la place, ou sur la première case vide.
+  const target = normalize(inputs[index].value) ? inputs[index] : inputs[currentPicks().length];
+  if (target) target.focus();
+});
+
+// ---------- Réordonner en glissant le numéro (souris et tactile) ----------
+let drag = null;
+
+function rowIndexAt(y) {
+  for (let i = 0; i < rows.length; i += 1) {
+    if (y < rows[i].getBoundingClientRect().bottom) return i;
+  }
+  return rows.length - 1;
+}
+
+list.addEventListener('pointerdown', (event) => {
+  const handle = event.target.closest('.pick-num');
+  if (!handle || closed()) return;
+  const index = rows.indexOf(handle.closest('.pick'));
+  if (index === -1 || !normalize(inputs[index].value)) return;
+  event.preventDefault();
+  closeSuggestions();
+  if (document.activeElement) document.activeElement.blur();
+  handle.setPointerCapture(event.pointerId);
+  drag = { index, pointerId: event.pointerId };
+  list.classList.add('is-sorting');
+  rows[index].classList.add('is-dragging');
+});
+
+list.addEventListener('pointermove', (event) => {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  // On ne dépose pas un nom après les cases vides.
+  const last = Math.max(0, currentPicks().length - 1);
+  const target = Math.min(rowIndexAt(event.clientY), last);
+  if (target === drag.index) return;
+  rows[drag.index].classList.remove('is-dragging');
+  move(drag.index, target);
+  drag.index = target;
+  rows[target].classList.add('is-dragging');
+  render();
+});
+
+function endDrag(event) {
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  rows[drag.index].classList.remove('is-dragging');
+  list.classList.remove('is-sorting');
+  drag = null;
+}
+list.addEventListener('pointerup', endDrag);
+list.addEventListener('pointercancel', endDrag);
+
 list.addEventListener('focusin', (event) => {
   if (inputs.includes(event.target) && event.target !== suggestionInput) closeSuggestions();
 });
@@ -287,6 +387,15 @@ list.addEventListener('keydown', (event) => {
   } else if (open && event.key === 'Escape') {
     event.preventDefault();
     closeSuggestions();
+  } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !closed()) {
+    // Alt + flèche : déplace le nom vers le haut ou le bas.
+    event.preventDefault();
+    const to = index + (event.key === 'ArrowUp' ? -1 : 1);
+    if (!normalize(event.target.value) || to < 0 || to >= currentPicks().length) return;
+    closeSuggestions();
+    move(index, to);
+    render();
+    inputs[to].focus();
   } else if (event.key === 'Enter') {
     event.preventDefault();
     if (open && activeSuggestion >= 0) {
