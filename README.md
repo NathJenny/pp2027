@@ -45,6 +45,16 @@ Les joueurs et leurs pronos sont dans le projet Supabase partagé avec FitDaily,
 
 Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l'éditeur SQL de Supabase et l'exécuter.
 
+## Résultats
+
+- `supabase/results.sql` : programmation officielle, correspondances de noms, publication et code admin (à exécuter après `schema.sql`).
+- `admin.html` (accès par code) : on colle la programmation annoncée, on valide les noms proches (fautes de frappe), on prévisualise le classement, puis on publie.
+- `classement.html` : affiche « Résultats à venir » avant la publication, puis le podium et le classement complet.
+- Le calcul est fait par `js/results.js` :
+  - chaque artiste compte une seule fois par joueur ;
+  - les points dépendent du niveau de l'artiste dans la base (+5 s'il n'y est pas) ;
+  - en cas d'égalité de points, le plus grand nombre d'artistes justes départage.
+
 ## Déploiement
 
 Netlify publie la racine du dépôt telle quelle.

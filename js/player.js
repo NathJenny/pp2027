@@ -50,6 +50,7 @@ const PP = {
     closed: 'Les pronos sont fermés depuis le 10 mars 2027 à midi.',
     too_many_picks: 'Tu ne peux pas annoncer plus de 20 artistes.',
     unknown_player: 'Ton inscription est introuvable sur cet appareil.',
+    forbidden: 'Code admin incorrect.',
     network: 'Connexion impossible. Vérifie ta connexion et réessaie.',
   },
 
@@ -117,9 +118,15 @@ const PP = {
     }
     const body = await response.json().catch(() => null);
     if (!response.ok) {
-      const code = body && body.message in PP.ERRORS ? body.message : 'network';
-      if (code === 'unknown_player') PP.forget();
-      throw PP.error(code);
+      const message = body && body.message;
+      if (message in PP.ERRORS) {
+        if (message === 'unknown_player') PP.forget();
+        throw PP.error(message);
+      }
+      // Erreur inattendue de la base : on garde son message pour pouvoir la diagnostiquer.
+      const err = new Error(`Erreur du serveur${message ? ` : ${message}` : ''}. Réessaie plus tard.`);
+      err.code = 'server';
+      throw err;
     }
     return body;
   },
@@ -147,6 +154,11 @@ const PP = {
 
   async savePicks(picks) {
     return PP.setPlayer(await PP.rpc('pp2027_save_picks', { p_token: PP.getToken(), p_picks: picks }));
+  },
+
+  // ---------- Résultats ----------
+  results(adminCode) {
+    return PP.rpc('pp2027_results', { p_code: adminCode || null });
   },
 
   // ---------- Pages internes ----------

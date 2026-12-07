@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ff4d4d">
+  <title>Classement · PP2027</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="poster poster-compact">
+    <div class="poster-top">
+      <a class="back-link" href="index.html">← Accueil</a>
+      <span class="player-chip" data-pseudo></span>
+    </div>
+    <h1 class="poster-title" style="margin-top:12px">Classement</h1>
+  </header>
+
+  <main>
+    <section class="card" id="waiting" hidden>
+      <h2>Résultats à venir</h2>
+      <p class="muted" style="margin:0 0 8px">Les résultats seront donnés le soir de la conférence de presse du Paléo.</p>
+      <p style="margin:0"><strong id="player-count">0</strong> joueurs inscrits pour l'instant.</p>
+    </section>
+
+    <section id="published" hidden>
+      <p class="muted results-intro" id="results-intro"></p>
+      <div id="ranking"></div>
+    </section>
+
+    <p class="notice" id="results-error" role="alert" hidden></p>
+
+    <nav class="actions">
+      <a class="btn btn-secondary" href="regles.html">Règles</a>
+    </nav>
+  </main>
+
+  <footer class="footer">
+    <p>PP2027 · projet entre amis, non affilié au Paléo Festival Nyon.</p>
+  </footer>
+
+  <script src="js/player.js"></script>
+  <script src="js/results.js"></script>
+  <script>
+    (async () => {
+      const player = PP.getPlayer();
+      document.querySelectorAll('[data-pseudo]').forEach((el) => {
+        el.textContent = player ? player.pseudo : '';
+        el.hidden = !player;
+      });
+      try {
+        const data = await PP.results();
+        if (!data.published) {
+          document.getElementById('player-count').textContent = data.playerCount;
+          document.getElementById('waiting').hidden = false;
+          return;
+        }
+        const players = PPResults.score(data);
+        document.getElementById('results-intro').textContent =
+          `${data.lineup.length} artistes à l'affiche · ${players.length} joueurs. Touche un joueur pour voir ses artistes justes.`;
+        PPResults.render(document.getElementById('ranking'), players, player && player.pseudo);
+        document.getElementById('published').hidden = false;
+      } catch (err) {
+        const box = document.getElementById('results-error');
+        box.textContent = err.message;
+        box.hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>
