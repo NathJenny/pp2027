@@ -18,7 +18,7 @@ Puis ouvrir http://localhost:5190.
 - `css/style.css` : le thème (sombre, en-tête affiche rouge Paléo)
 - `js/player.js` : pseudo du joueur (localStorage) et date de clôture, partagés par les pages
 - `js/app.js` : logique de l'accueil
-- `netlify.toml` : configuration du déploiement Netlify (publie `dist/`, en-têtes de sécurité)
+- `.github/workflows/pages.yml` : publication sur GitHub Pages à chaque push sur `main` (construit `dist/`)
 - `tools/build-site.mjs` : copie dans `dist/` uniquement les fichiers du site
 - `reference/ancien-index.html` : l'ancien fichier « Paléo 2027 » (tronqué), gardé comme référence
 
@@ -86,14 +86,8 @@ node tools/build-index.mjs
 
 ## Déploiement
 
-Site en ligne : https://pp2027-paleo.netlify.app (site Netlify `pp2027-paleo`).
+Site en ligne : https://nathjenny.github.io/pp2027/ (GitHub Pages, dépôt public `NathJenny/pp2027`).
 
-```powershell
-node tools/build-site.mjs
-```
+Chaque push sur `main` republie le site : le workflow lance `node tools/build-site.mjs` et publie `dist/`. Aucun secret dans le dépôt : le mot de passe du jeu et le code admin ne sont stockés que chiffrés dans Supabase.
 
-```powershell
-npx --yes netlify-cli@17.38.1 deploy --prod --dir dist --site df9e6402-9fc4-4a70-8ce8-c93c816d3c71
-```
-
-La version 17.38.1 de la CLI est fixée car les versions récentes ne démarrent pas sous Node 20.16.
+L'ancienne adresse https://pp2027-paleo.netlify.app redirige vers la nouvelle (déploiement Netlify qui ne contient qu'un fichier `_redirects`).
