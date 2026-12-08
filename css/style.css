@@ -504,9 +504,18 @@ textarea:focus { outline: none; border-color: var(--primary); }
     gap: 0 28px;
     align-items: start;
   }
-  body.page-pronos .picks-summary { position: sticky; top: 16px; grid-row: 1 / span 2; margin: 0; }
-  body.page-pronos #picks-form { grid-column: 2; }
-  body.page-pronos main > .actions { grid-column: 2; }
+  body.page-pronos .picks-side { display: block; position: sticky; top: 16px; }
+  body.page-pronos .picks-summary { margin: 0 0 14px; }
+  body.page-pronos .save-bar { position: static; background: none; padding: 0; margin-bottom: 10px; }
+}
+/* Mobile : résumé, liste, puis bouton d'enregistrement (collé en bas) et Règles. */
+@media (max-width: 899px) {
+  body.page-pronos main { display: flex; flex-direction: column; }
+  body.page-pronos .picks-side { display: contents; }
+  body.page-pronos .picks-summary { order: 1; }
+  body.page-pronos #picks-form { order: 2; }
+  body.page-pronos .save-bar { order: 3; }
+  body.page-pronos .picks-side > .actions { order: 4; }
 }
 .page-pronos .pick { align-items: flex-start; }
 .page-pronos .pick-num, .page-pronos .pick-remove { margin-top: 6px; }

@@ -18,6 +18,7 @@
   </header>
 
   <main>
+    <div class="picks-side">
     <section class="card picks-summary" aria-live="polite">
       <div class="picks-head">
         <h2><span id="picks-count">0</span> / 20 artistes</h2>
@@ -37,17 +38,19 @@
       </ul>
     </section>
 
-    <form id="picks-form" novalidate>
-      <ol class="picks-list" id="picks-list"></ol>
       <div class="save-bar">
         <p class="save-error" id="picks-error" role="alert"></p>
-        <button class="btn btn-primary" type="submit" id="picks-save">Enregistrer mes pronos</button>
+        <button class="btn btn-primary" type="submit" form="picks-form" id="picks-save">Enregistrer mes pronos</button>
       </div>
-    </form>
 
-    <nav class="actions">
-      <a class="btn btn-secondary" href="regles.html">Règles</a>
-    </nav>
+      <nav class="actions">
+        <a class="btn btn-secondary" href="regles.html">Règles</a>
+      </nav>
+    </div>
+
+    <form id="picks-form" novalidate>
+      <ol class="picks-list" id="picks-list"></ol>
+    </form>
   </main>
 
   <footer class="footer">
