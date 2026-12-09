@@ -147,7 +147,26 @@ function render() {
       });
       const n = (p.picks || []).filter((x) => PP.artistKey(x)).length;
       label.append(box, el('span', 'paid-name', p.pseudo), el('span', 'muted', `${n} / 20 artistes`));
-      li.append(label);
+      // Supprimer le joueur (définitif, après confirmation).
+      const del = el('button', 'paid-delete', '×');
+      del.type = 'button';
+      del.title = `Supprimer ${p.pseudo}`;
+      del.setAttribute('aria-label', `Supprimer le joueur ${p.pseudo}`);
+      del.addEventListener('click', async () => {
+        const detail = n ? ` et sa liste de ${n} artiste${n > 1 ? 's' : ''}` : '';
+        if (!confirm(`Supprimer définitivement ${p.pseudo}${detail} ? Impossible d’annuler.`)) return;
+        $('paid-error').textContent = '';
+        del.disabled = true;
+        try {
+          await call('pp2027_admin_delete_player', { p_pseudo: p.pseudo });
+        } catch (err) {
+          del.disabled = false;
+          $('paid-error').textContent = /function|schema cache/i.test(err.message)
+            ? 'Exécute supabase/delete-player.sql pour activer la suppression.'
+            : err.message;
+        }
+      });
+      li.append(label, del);
       paidList.append(li);
     });
   }
