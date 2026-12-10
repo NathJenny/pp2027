@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'data', 'idx');
 const crawlPath = join(root, 'tools', '.cache', 'deezer-crawl.json');
+// Vrais styles Deezer (tools/fetch-genres.mjs), d'après les albums de chaque artiste.
+const genresPath = join(root, 'tools', '.cache', 'deezer-genres.json');
 
 // Niveaux selon les fans Deezer (repères : Coldplay 18 M, Stromae 3,5 M, Gojira 520 k, Rone 140 k, Novah 18 k).
 const MIN_FANS = 500; // en dessous : trop confidentiel ou homonyme douteux, compte comme « hors base »
@@ -41,7 +43,10 @@ let crawled = 0;
 let kept = 0;
 if (existsSync(crawlPath)) {
   const { artists } = JSON.parse(readFileSync(crawlPath, 'utf8'));
-  for (const [n, fans, g] of Object.values(artists)) {
+  const genres = existsSync(genresPath) ? JSON.parse(readFileSync(genresPath, 'utf8')) : {};
+  for (const [id, [n, fans, inherited]] of Object.entries(artists)) {
+    // Le style noté par le crawl vient souvent d'un artiste similaire : le style Deezer des albums le remplace.
+    const g = id in genres ? genres[id] : inherited;
     crawled += 1;
     const name = String(n).trim().replace(/\s+/g, ' ');
     const k = keyOf(name);
