@@ -86,8 +86,8 @@ node tools/build-index.mjs
 
 ## Déploiement
 
-Site en ligne : https://nathjenny.github.io/pp2027/ (GitHub Pages, dépôt public `NathJenny/pp2027`).
+Site en ligne : https://pp2027.nathjy.com (Cloudflare Pages, dépôt public `NathJenny/pp2027`). Chaque push sur `main` le republie : Cloudflare lance `node tools/build-site.mjs` et publie `dist/`.
 
-Chaque push sur `main` republie le site : le workflow lance `node tools/build-site.mjs` et publie `dist/`. Aucun secret dans le dépôt : le mot de passe du jeu et le code admin ne sont stockés que chiffrés dans Supabase.
+L'ancienne adresse https://nathjenny.github.io/pp2027/ reste publiée par le workflow GitHub Pages, et `js/demenagement.js` y renvoie chaque visiteur vers la nouvelle en emportant son inscription (clé secrète) dans le fragment d'URL. À garder en ligne jusqu'à la fin du jeu. Aucun secret dans le dépôt : le mot de passe du jeu et le code admin ne sont stockés que chiffrés dans Supabase.
 
 L'ancienne adresse https://pp2027-paleo.netlify.app redirige vers la nouvelle (déploiement Netlify qui ne contient qu'un fichier `_redirects`).
