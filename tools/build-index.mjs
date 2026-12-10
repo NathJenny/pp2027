@@ -46,7 +46,7 @@ if (existsSync(crawlPath)) {
   const genres = existsSync(genresPath) ? JSON.parse(readFileSync(genresPath, 'utf8')) : {};
   for (const [id, [n, fans, inherited]] of Object.entries(artists)) {
     // Le style noté par le crawl vient souvent d'un artiste similaire : le style Deezer des albums le remplace.
-    const g = id in genres ? genres[id] : inherited;
+    const g = genres[id] || inherited;
     crawled += 1;
     const name = String(n).trim().replace(/\s+/g, ' ');
     const k = keyOf(name);
