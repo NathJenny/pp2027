@@ -37,7 +37,7 @@ const PP = {
 
   // Participation, en CHF (cagnotte = joueurs ayant payé × ENTRY_FEE).
   ENTRY_FEE: 5,
-  SITE_URL: 'https://nathjenny.github.io/pp2027/',
+  SITE_URL: 'https://pp2027.nathjy.com/',
 
   // Clé de comparaison des noms : sans accents, majuscules, ponctuation ni « The » initial.
   artistKey(name) {
