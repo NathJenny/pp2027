@@ -191,6 +191,7 @@ function render() {
 
   renderReminders(players, paidKnown);
   renderPrizes();
+  renderOverview(players, paidKnown);
 
   // Noms à vérifier
   const review = $('review-list');
@@ -242,6 +243,42 @@ async function copy(text, feedback, done) {
   } catch {
     prompt('Copie ce texte :', text);
   }
+}
+
+// ---------- Vue d'ensemble ----------
+// state : 'ok' (vert), 'todo' (quelque chose à faire) ou '' (neutre).
+function tile(id, value, hint, state) {
+  const box = $(id);
+  box.querySelector('.ov-value').textContent = value;
+  box.querySelector('.ov-hint').textContent = hint;
+  box.dataset.state = state || '';
+}
+
+function renderOverview(players, paidKnown) {
+  const n = players.length;
+  const complete = players.filter((p) => pickCount(p) >= 20).length;
+  const closed = Date.now() >= PP.DEADLINE.getTime();
+  tile('ov-players', String(n), n ? `${complete} avec 20 artistes` : 'Personne encore', '');
+
+  const paid = players.filter((p) => p.paid).length;
+  if (paidKnown || !n) {
+    tile('ov-paid', `${paid} / ${n}`, `Cagnotte ${paid * PP.ENTRY_FEE} CHF`, n && paid < n ? 'todo' : n ? 'ok' : '');
+  } else {
+    tile('ov-paid', '—', 'Suivi pas activé', '');
+  }
+
+  if (closed) {
+    tile('ov-deadline', 'Fermés', `${complete} / ${n} complets`, 'ok');
+  } else {
+    const days = Math.ceil((PP.DEADLINE.getTime() - Date.now()) / 86400000);
+    tile('ov-deadline', days <= 1 ? 'Dernier jour' : `J-${days}`, n - complete ? `${n - complete} incomplet${n - complete > 1 ? 's' : ''}` : 'Tous complets', n - complete ? 'todo' : 'ok');
+  }
+
+  const toCheck = data.lineup.length ? PPResults.nearMisses(data).length : 0;
+  tile('ov-results', data.published ? 'Publiés' : 'Masqués',
+    !data.lineup.length ? 'Programmation à saisir'
+      : `${data.lineup.length} artistes${toCheck ? ` · ${toCheck} nom${toCheck > 1 ? 's' : ''} à vérifier` : ''}`,
+    data.published ? 'ok' : toCheck ? 'todo' : '');
 }
 
 // ---------- Relances ----------

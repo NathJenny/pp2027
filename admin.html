@@ -10,17 +10,17 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="page-admin">
   <header class="poster poster-compact">
     <div class="poster-top">
       <a class="back-link" href="index.html">← Accueil</a>
       <span class="player-chip">Admin</span>
     </div>
-    <h1 class="poster-title" style="margin-top:12px">Résultats</h1>
+    <h1 class="poster-title" style="margin-top:12px">Admin</h1>
   </header>
 
   <main>
-    <!-- 1. Code admin -->
+    <!-- Connexion -->
     <section class="card" id="login">
       <h2>Code admin</h2>
       <form id="login-form" novalidate>
@@ -32,120 +32,156 @@
     </section>
 
     <div id="admin" hidden>
-      <!-- 2. Publication -->
-      <section class="card">
-        <div class="picks-head">
-          <h2>Publication</h2>
-          <span class="picks-state" id="publish-state"></span>
-        </div>
-        <p class="muted" style="margin:0 0 12px" id="publish-text"></p>
-        <button class="btn btn-primary" type="button" id="publish-btn"></button>
+      <!-- Vue d'ensemble : un coup d'œil, chaque case mène à sa partie -->
+      <section class="overview" aria-label="Vue d’ensemble">
+        <a class="ov-tile" id="ov-players" href="#g-joueurs">
+          <span class="ov-label">Joueurs</span>
+          <span class="ov-value"></span>
+          <span class="ov-hint"></span>
+        </a>
+        <a class="ov-tile" id="ov-paid" href="#g-joueurs">
+          <span class="ov-label">Paiements</span>
+          <span class="ov-value"></span>
+          <span class="ov-hint"></span>
+        </a>
+        <a class="ov-tile" id="ov-deadline" href="#g-joueurs">
+          <span class="ov-label">Pronos</span>
+          <span class="ov-value"></span>
+          <span class="ov-hint"></span>
+        </a>
+        <a class="ov-tile" id="ov-results" href="#g-resultats">
+          <span class="ov-label">Résultats</span>
+          <span class="ov-value"></span>
+          <span class="ov-hint"></span>
+        </a>
       </section>
 
-      <!-- Paiements TWINT -->
-      <section class="card">
-        <div class="picks-head">
-          <h2>Joueurs et paiements</h2>
-          <span class="picks-state" id="paid-summary"></span>
-        </div>
-        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 10 CHF : les joueurs voient seulement le montant de la cagnotte, jamais qui a payé. Touche ✎ pour renommer un joueur, × pour le supprimer (définitif).</p>
-        <ul class="paid-list" id="paid-list"></ul>
-        <p class="field-error" id="paid-error" role="alert"></p>
-      </section>
+      <nav class="admin-nav" aria-label="Parties de l’admin">
+        <a href="#g-joueurs">Joueurs</a>
+        <a href="#g-resultats">Résultats</a>
+        <a href="#g-reglages">Réglages</a>
+      </nav>
 
-      <!-- Relances -->
-      <section class="card">
-        <h2>Relances</h2>
-        <p class="muted" style="margin:0 0 10px">Messages prêts à coller dans le groupe WhatsApp.</p>
-        <div class="remind" id="remind-paid"></div>
-        <div class="remind" id="remind-picks"></div>
-        <p class="invite-feedback" id="remind-feedback" role="status"></p>
-      </section>
+      <!-- ========== Joueurs ========== -->
+      <h2 class="admin-group" id="g-joueurs">Joueurs</h2>
+      <div class="admin-grid">
+        <section class="card">
+          <div class="picks-head">
+            <h2>Joueurs et paiements</h2>
+            <span class="picks-state" id="paid-summary"></span>
+          </div>
+          <p class="muted card-help">Coche qui a payé (les joueurs ne voient que la cagnotte). ✎ renommer · × supprimer.</p>
+          <ul class="paid-list" id="paid-list"></ul>
+          <p class="field-error" id="paid-error" role="alert"></p>
+        </section>
 
-      <!-- Message d'accueil -->
-      <section class="card">
-        <div class="picks-head">
-          <h2>Message d’accueil</h2>
-          <span class="picks-state" id="message-state"></span>
-        </div>
-        <p class="muted" style="margin:0 0 10px">Affiché en haut de la page d’accueil pour tous les joueurs. Laisse vide pour ne rien afficher.</p>
-        <textarea id="message-input" rows="3" maxlength="280" placeholder="Plus que 3 jours pour vos pronos !"></textarea>
-        <p class="field-error" id="message-error" role="alert"></p>
-        <button class="btn btn-secondary" type="button" id="message-save">Enregistrer le message</button>
-      </section>
-
-      <!-- 3. Programmation officielle -->
-      <section class="card">
-        <h2>Programmation officielle</h2>
-        <p class="muted" style="margin:0 0 10px">Colle les artistes annoncés, un par ligne (copier-coller depuis paleo.ch). Le niveau de chacun vient de la base PP2027. N’y mets pas les artistes annoncés par le Paléo avant la conférence de presse : ils ne comptent pas.</p>
-        <textarea id="lineup-input" rows="10" spellcheck="false" placeholder="Stromae&#10;Angèle&#10;…"></textarea>
-        <ul class="lineup-preview" id="lineup-preview"></ul>
-        <p class="field-error" id="lineup-error" role="alert"></p>
-        <button class="btn btn-primary" type="button" id="lineup-save">Enregistrer la programmation</button>
-      </section>
-
-      <!-- Pronos des joueurs : masqués par défaut, pour ne pas voir les noms par mégarde -->
-      <section class="card" id="spoiler-gate">
-        <h2>Pronos des joueurs</h2>
-        <p class="muted" style="margin:0 0 12px">Masqués pour que tu ne voies pas les artistes des autres par mégarde : noms à vérifier, aperçu du classement et trophées. Ils se masquent à nouveau quand tu quittes la page.</p>
-        <button class="btn btn-secondary" type="button" id="spoiler-btn">Afficher les pronos</button>
-      </section>
-
-      <div id="spoilers" hidden>
-      <!-- 4. Cas douteux -->
-      <section class="card">
-        <h2>Noms à vérifier</h2>
-        <p class="muted" style="margin:0 0 10px">Noms tapés par les joueurs qui ressemblent à un artiste à l'affiche sans être identiques. Valide seulement s'il s'agit bien du même artiste.</p>
-        <ul class="review-list" id="review-list"></ul>
-        <h3 class="subhead">Correspondances validées</h3>
-        <ul class="review-list" id="alias-list"></ul>
-      </section>
-
-      <!-- 5. Aperçu -->
-      <section>
-        <h2 class="section-title">Aperçu du classement</h2>
-        <div id="ranking"></div>
-        <h2 class="section-title">Trophées</h2>
-        <div class="awards" id="awards"></div>
-      </section>
-      <button class="btn btn-secondary" type="button" id="spoiler-hide">Masquer les pronos</button>
+        <section class="card">
+          <h2>Relances</h2>
+          <p class="muted card-help">Messages prêts à coller dans le groupe WhatsApp.</p>
+          <div class="remind" id="remind-paid"></div>
+          <div class="remind" id="remind-picks"></div>
+          <p class="invite-feedback" id="remind-feedback" role="status"></p>
+        </section>
       </div>
 
-      <!-- Gains -->
-      <section class="card">
-        <div class="picks-head">
-          <h2>Gains</h2>
-          <span class="picks-state" id="prize-pot"></span>
-        </div>
-        <p class="muted" style="margin:0 0 10px">Cagnotte des joueurs qui ont payé : 60 % au 1er, 25 % au 2e, 15 % au 3e. En cas d’égalité, les places sont additionnées puis partagées. Calculé avec le classement actuel.</p>
-        <ul class="prize-list" id="prize-list"></ul>
-        <button class="btn btn-secondary" type="button" id="prize-copy">Copier le récapitulatif</button>
-      </section>
+      <!-- ========== Résultats ========== -->
+      <h2 class="admin-group" id="g-resultats">Résultats</h2>
+      <div class="admin-grid">
+        <section class="card">
+          <h2>Programmation officielle</h2>
+          <p class="muted card-help">Un artiste par ligne (copier-coller depuis paleo.ch). Sans les artistes annoncés avant la conférence de presse : ils ne comptent pas.</p>
+          <textarea id="lineup-input" rows="8" spellcheck="false" placeholder="Stromae&#10;Angèle&#10;…"></textarea>
+          <ul class="lineup-preview" id="lineup-preview"></ul>
+          <p class="field-error" id="lineup-error" role="alert"></p>
+          <button class="btn btn-primary" type="button" id="lineup-save">Enregistrer la programmation</button>
+        </section>
 
-      <!-- Sauvegarde -->
-      <section class="card">
-        <h2>Sauvegarde</h2>
-        <p class="muted" style="margin:0 0 10px">Télécharge tous les joueurs, pronos, paiements et la programmation. Le fichier contient les pronos de tout le monde.</p>
-        <div class="backup-actions">
-          <button class="btn btn-secondary" type="button" id="backup-json">Tout (JSON)</button>
-          <button class="btn btn-secondary" type="button" id="backup-csv">Pronos (tableur CSV)</button>
-        </div>
-      </section>
+        <div class="admin-stack">
+          <section class="card">
+            <div class="picks-head">
+              <h2>Publication</h2>
+              <span class="picks-state" id="publish-state"></span>
+            </div>
+            <p class="muted card-help" id="publish-text"></p>
+            <button class="btn btn-primary" type="button" id="publish-btn"></button>
+          </section>
 
-      <!-- 6. Code admin -->
-      <section class="card">
-        <h2>Changer le code admin</h2>
-        <p class="muted" style="margin:0 0 10px">Au moins 6 caractères. L’ancien code ne marchera plus.</p>
-        <form id="code-form" novalidate>
-          <label for="new-code">Nouveau code</label>
-          <input type="text" id="new-code" autocomplete="off" spellcheck="false" class="secret-input">
-          <label for="new-code-2">Encore une fois</label>
-          <input type="text" id="new-code-2" autocomplete="off" spellcheck="false" class="secret-input">
-          <p class="field-error" id="code-error" role="alert"></p>
-          <p class="muted" id="code-ok" role="status" hidden>Code admin changé ✓</p>
-          <button class="btn btn-secondary" type="submit">Changer le code</button>
-        </form>
-      </section>
+          <section class="card">
+            <div class="picks-head">
+              <h2>Gains</h2>
+              <span class="picks-state" id="prize-pot"></span>
+            </div>
+            <p class="muted card-help">60 % au 1er, 25 % au 2e, 15 % au 3e. Égalité : places additionnées puis partagées.</p>
+            <ul class="prize-list" id="prize-list"></ul>
+            <button class="btn btn-secondary" type="button" id="prize-copy">Copier le récapitulatif</button>
+          </section>
+
+          <!-- Pronos des joueurs : masqués par défaut, pour ne pas voir les noms par mégarde -->
+          <section class="card" id="spoiler-gate">
+            <h2>Pronos des joueurs</h2>
+            <p class="muted card-help">Masqués pour ne pas voir les artistes des autres par mégarde : noms à vérifier, aperçu du classement, trophées.</p>
+            <button class="btn btn-secondary" type="button" id="spoiler-btn">Afficher les pronos</button>
+          </section>
+        </div>
+
+        <div class="admin-wide" id="spoilers" hidden>
+          <section class="card">
+            <h2>Noms à vérifier</h2>
+            <p class="muted card-help">Noms tapés qui ressemblent à un artiste à l’affiche sans être identiques. Valide seulement si c’est bien le même artiste.</p>
+            <ul class="review-list" id="review-list"></ul>
+            <h3 class="subhead">Correspondances validées</h3>
+            <ul class="review-list" id="alias-list"></ul>
+          </section>
+
+          <section>
+            <h2 class="section-title">Aperçu du classement</h2>
+            <div id="ranking"></div>
+            <h2 class="section-title">Trophées</h2>
+            <div class="awards" id="awards"></div>
+          </section>
+          <button class="btn btn-secondary" type="button" id="spoiler-hide">Masquer les pronos</button>
+        </div>
+      </div>
+
+      <!-- ========== Réglages ========== -->
+      <h2 class="admin-group" id="g-reglages">Réglages</h2>
+      <div class="admin-grid">
+        <section class="card">
+          <div class="picks-head">
+            <h2>Message d’accueil</h2>
+            <span class="picks-state" id="message-state"></span>
+          </div>
+          <p class="muted card-help">En haut de la page d’accueil, pour tous. Vide = rien affiché.</p>
+          <textarea id="message-input" rows="3" maxlength="280" placeholder="Plus que 3 jours pour vos pronos !"></textarea>
+          <p class="field-error" id="message-error" role="alert"></p>
+          <button class="btn btn-secondary" type="button" id="message-save">Enregistrer le message</button>
+        </section>
+
+        <div class="admin-stack">
+          <section class="card">
+            <h2>Sauvegarde</h2>
+            <p class="muted card-help">Joueurs, pronos, paiements et programmation. Contient les pronos de tout le monde.</p>
+            <div class="backup-actions">
+              <button class="btn btn-secondary" type="button" id="backup-json">Tout (JSON)</button>
+              <button class="btn btn-secondary" type="button" id="backup-csv">Pronos (tableur CSV)</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>Changer le code admin</h2>
+            <p class="muted card-help">Au moins 6 caractères. L’ancien code ne marchera plus.</p>
+            <form id="code-form" novalidate>
+              <label for="new-code">Nouveau code</label>
+              <input type="text" id="new-code" autocomplete="off" spellcheck="false" class="secret-input">
+              <label for="new-code-2">Encore une fois</label>
+              <input type="text" id="new-code-2" autocomplete="off" spellcheck="false" class="secret-input">
+              <p class="field-error" id="code-error" role="alert"></p>
+              <p class="muted" id="code-ok" role="status" hidden>Code admin changé ✓</p>
+              <button class="btn btn-secondary" type="submit">Changer le code</button>
+            </form>
+          </section>
+        </div>
+      </div>
     </div>
   </main>
 
