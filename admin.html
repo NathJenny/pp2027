@@ -48,7 +48,7 @@
           <h2>Joueurs et paiements</h2>
           <span class="picks-state" id="paid-summary"></span>
         </div>
-        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 5 CHF : les joueurs voient seulement le montant de la cagnotte, jamais qui a payé. Touche × pour supprimer un joueur (définitif).</p>
+        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 10 CHF : les joueurs voient seulement le montant de la cagnotte, jamais qui a payé. Touche × pour supprimer un joueur (définitif).</p>
         <ul class="paid-list" id="paid-list"></ul>
         <p class="field-error" id="paid-error" role="alert"></p>
       </section>
@@ -78,6 +78,21 @@
         <div id="ranking"></div>
         <h2 class="section-title">Trophées</h2>
         <div class="awards" id="awards"></div>
+      </section>
+
+      <!-- 6. Code admin -->
+      <section class="card">
+        <h2>Changer le code admin</h2>
+        <p class="muted" style="margin:0 0 10px">Au moins 6 caractères. L’ancien code ne marchera plus.</p>
+        <form id="code-form" novalidate>
+          <label for="new-code">Nouveau code</label>
+          <input type="text" id="new-code" autocomplete="off" spellcheck="false" class="secret-input">
+          <label for="new-code-2">Encore une fois</label>
+          <input type="text" id="new-code-2" autocomplete="off" spellcheck="false" class="secret-input">
+          <p class="field-error" id="code-error" role="alert"></p>
+          <p class="muted" id="code-ok" role="status" hidden>Code admin changé ✓</p>
+          <button class="btn btn-secondary" type="submit">Changer le code</button>
+        </form>
       </section>
     </div>
   </main>

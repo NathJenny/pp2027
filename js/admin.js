@@ -210,6 +210,27 @@ function render() {
   PPResults.renderAwards($('awards'), PPResults.awards(data, scored));
 }
 
+// ---------- Changer le code admin ----------
+$('code-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const next = $('new-code').value.trim();
+  $('code-error').textContent = '';
+  $('code-ok').hidden = true;
+  if (next.length < 6) { $('code-error').textContent = 'Au moins 6 caractères.'; return; }
+  if (next !== $('new-code-2').value.trim()) { $('code-error').textContent = 'Les deux codes ne sont pas pareils.'; return; }
+  try {
+    await PP.rpc('pp2027_admin_set_code', { p_code: code, p_new: next });
+    code = next;
+    sessionStorage.setItem(CODE_KEY, code);
+    $('code-form').reset();
+    $('code-ok').hidden = false;
+  } catch (err) {
+    $('code-error').textContent = /function|schema cache/i.test(err.message)
+      ? 'Il faut d’abord lancer supabase/admin-code.sql dans Supabase.'
+      : err.message;
+  }
+});
+
 // ---------- Démarrage ----------
 
 const saved = sessionStorage.getItem(CODE_KEY);
