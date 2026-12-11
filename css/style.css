@@ -577,3 +577,26 @@ textarea:focus { outline: none; border-color: var(--primary); }
 }
 .page-admin .picks-head { margin-bottom: 8px; }
 .page-admin .picks-head h2 { font-size: 1.1rem; }
+
+/* ---------- Règles ---------- */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+.steps li { counter-increment: step; position: relative; padding-left: 38px; min-height: 28px; line-height: 1.4; }
+.steps li::before {
+  content: counter(step); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--primary); color: var(--on-primary); font-weight: 900; font-size: 0.9rem;
+}
+.steps strong { color: #fff; }
+.card-warning { border-color: #ffb347; background: linear-gradient(0deg, rgba(255, 179, 71, 0.06), rgba(255, 179, 71, 0.06)), var(--surface); }
+.card-warning strong { color: #ffcf8a; }
+.device-hint { margin: 12px 0 0; font-size: 0.82rem; }
+
+/* ---------- Classement : avancement avant les résultats ---------- */
+.progress-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.progress-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 10px; background: var(--surface-2); border-radius: 8px; }
+.progress-item.is-me { outline: 2px solid var(--primary); }
+.progress-name { font-weight: 700; overflow-wrap: anywhere; }
+.progress-count { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.progress-item.is-done .progress-count { color: #7bd88f; }
+.progress-track { grid-column: 1 / -1; height: 5px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.progress-track span { display: block; height: 100%; background: var(--primary); }
+.progress-item.is-done .progress-track span { background: #7bd88f; }

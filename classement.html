@@ -23,6 +23,7 @@
       <h2>Résultats à venir</h2>
       <p class="muted" style="margin:0 0 8px">Les résultats seront donnés le soir de la conférence de presse du Paléo.</p>
       <p style="margin:0"><strong id="player-count">0</strong> joueurs ont déjà fait leurs pronos.</p>
+      <ul class="progress-list" id="progress-list" hidden></ul>
     </section>
 
     <!-- Révélation pas à pas : trophées, puis le podium de la 3e à la 1re place -->
@@ -146,6 +147,39 @@
       document.getElementById('reveal-skip').addEventListener('click', showAll);
     }
 
+    // Avant les résultats : chaque joueur et son nombre d'artistes (jamais les noms choisis).
+    async function showProgress(player) {
+      let rows;
+      try {
+        rows = await PP.rpc('pp2027_progress', { p_token: PP.getToken() });
+      } catch {
+        return; // fonction pas encore installée ou réseau : on garde juste le compteur
+      }
+      if (!Array.isArray(rows) || !rows.length) return;
+      const list = document.getElementById('progress-list');
+      const me = player && player.pseudo.toLowerCase();
+      rows.forEach((r) => {
+        const n = Math.min(r.count, 20);
+        const isMe = r.pseudo.toLowerCase() === me;
+        const li = document.createElement('li');
+        li.className = `progress-item${n >= 20 ? ' is-done' : ''}${isMe ? ' is-me' : ''}`;
+        const name = document.createElement('span');
+        name.className = 'progress-name';
+        name.textContent = isMe ? `${r.pseudo} (toi)` : r.pseudo;
+        const count = document.createElement('span');
+        count.className = 'progress-count';
+        count.textContent = n >= 20 ? '20 / 20 ✓' : `${n} / 20`;
+        const bar = document.createElement('div');
+        bar.className = 'progress-track';
+        const fill = document.createElement('span');
+        fill.style.width = `${(n / 20) * 100}%`;
+        bar.append(fill);
+        li.append(name, count, bar);
+        list.append(li);
+      });
+      list.hidden = false;
+    }
+
     (async () => {
       // Classement réservé aux joueurs inscrits.
       if (!PP.getToken()) {
@@ -162,6 +196,7 @@
         if (!data.published) {
           document.getElementById('player-count').textContent = data.pickedCount ?? data.playerCount;
           document.getElementById('waiting').hidden = false;
+          showProgress(player);
           return;
         }
         const players = PPResults.score(data);
