@@ -46,6 +46,7 @@ function showHome(player) {
   onboarding.hidden = true;
   home.hidden = false;
   loadPlayerCount();
+  loadAnnounce();
   chip.hidden = false;
   chip.textContent = player.pseudo;
   chip.title = player.pseudoChanged ? 'Pseudo déjà changé' : 'Changer de pseudo (une seule fois)';
@@ -132,6 +133,18 @@ async function loadPlayerCount() {
     }
   } catch {
     countLoaded = false;
+  }
+}
+
+// ---------- Message de l'organisateur ----------
+const announce = document.getElementById('announce');
+async function loadAnnounce() {
+  try {
+    const message = await PP.rpc('pp2027_message', {});
+    announce.textContent = message || '';
+    announce.hidden = !message;
+  } catch {
+    announce.hidden = true;
   }
 }
 

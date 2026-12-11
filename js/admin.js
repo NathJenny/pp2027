@@ -45,6 +45,7 @@ async function open(value) {
     $('lineup-input').value = data.lineup.map((a) => a.name).join('\n');
     renderLineupPreview();
     render();
+    loadMessage();
   } catch (err) {
     sessionStorage.removeItem(CODE_KEY);
     $('login-error').textContent = err.message;
@@ -166,10 +167,30 @@ function render() {
             : err.message;
         }
       });
-      li.append(label, del);
+      // Renommer le joueur.
+      const edit = el('button', 'paid-delete', '✎');
+      edit.type = 'button';
+      edit.title = `Renommer ${p.pseudo}`;
+      edit.setAttribute('aria-label', `Renommer le joueur ${p.pseudo}`);
+      edit.addEventListener('click', async () => {
+        const next = (prompt(`Nouveau pseudo pour ${p.pseudo} (2 à 20 caractères) :`, p.pseudo) || '').trim();
+        if (!next || next === p.pseudo) return;
+        $('paid-error').textContent = '';
+        try {
+          await call('pp2027_admin_rename_player', { p_pseudo: p.pseudo, p_new: next });
+        } catch (err) {
+          $('paid-error').textContent = /function|schema cache/i.test(err.message)
+            ? 'Exécute supabase/admin-tools.sql pour activer le renommage.'
+            : err.message;
+        }
+      });
+      li.append(label, edit, del);
       paidList.append(li);
     });
   }
+
+  renderReminders(players, paidKnown);
+  renderPrizes();
 
   // Noms à vérifier
   const review = $('review-list');
@@ -209,6 +230,171 @@ function render() {
   PPResults.render($('ranking'), scored);
   PPResults.renderAwards($('awards'), PPResults.awards(data, scored));
 }
+
+// ---------- Outils ----------
+const pickCount = (p) => (p.picks || []).filter((x) => PP.artistKey(x)).length;
+const nameList = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}` : names[0]);
+
+async function copy(text, feedback, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = done;
+  } catch {
+    prompt('Copie ce texte :', text);
+  }
+}
+
+// ---------- Relances ----------
+function remindBlock(box, title, names, emptyText, text) {
+  box.replaceChildren();
+  box.append(el('h3', 'subhead', title));
+  if (!names.length) {
+    box.append(el('p', 'muted', emptyText));
+    return;
+  }
+  box.append(el('p', 'remind-names', names.join(' · ')));
+  const btn = el('button', 'btn btn-secondary btn-small', 'Copier la relance');
+  btn.type = 'button';
+  btn.addEventListener('click', () => copy(text, $('remind-feedback'), 'Relance copiée ! Colle-la dans WhatsApp.'));
+  box.append(btn);
+}
+
+function renderReminders(players, paidKnown) {
+  const unpaid = paidKnown ? players.filter((p) => !p.paid).map((p) => p.pseudo) : [];
+  remindBlock($('remind-paid'), `Pas encore payé (${unpaid.length})`, unpaid,
+    paidKnown ? 'Tout le monde a payé ✓' : 'Suivi des paiements pas encore activé.',
+    `Petit rappel PP2027 💸 Il manque encore la participation de ${nameList(unpaid)}. `
+      + `${PP.ENTRY_FEE} CHF par TWINT au 079 474 82 55, avec ton pseudo dans le message. Merci !`);
+
+  const closed = Date.now() >= PP.DEADLINE.getTime();
+  const incomplete = players.filter((p) => pickCount(p) < 20);
+  remindBlock($('remind-picks'), `Pronos incomplets (${closed ? 0 : incomplete.length})`,
+    closed ? [] : incomplete.map((p) => `${p.pseudo} (${pickCount(p)}/20)`),
+    closed ? 'Les pronos sont fermés.' : 'Tout le monde a ses 20 artistes ✓',
+    `Petit rappel PP2027 🎶 ${nameList(incomplete.map((p) => p.pseudo))} : il vous reste des cases à remplir `
+      + `avant le mercredi 10 mars 2027 à midi. ${PP.SITE_URL}pronos.html`);
+}
+
+// ---------- Pronos masqués ----------
+$('spoiler-btn').addEventListener('click', () => {
+  if (!confirm('Afficher les pronos des joueurs ? Tu vas voir les artistes qu’ils ont choisis.')) return;
+  $('spoilers').hidden = false;
+  $('spoiler-gate').hidden = true;
+});
+$('spoiler-hide').addEventListener('click', () => {
+  $('spoilers').hidden = true;
+  $('spoiler-gate').hidden = false;
+  $('spoiler-gate').scrollIntoView({ block: 'center' });
+});
+
+// ---------- Gains ----------
+const SHARES = [0.6, 0.25, 0.15];
+const chf = (n) => `${(Math.round(n * 20) / 20).toFixed(2)} CHF`;
+let prizeText = '';
+
+function renderPrizes() {
+  const pot = (data.paidCount || 0) * PP.ENTRY_FEE;
+  $('prize-pot').textContent = `Cagnotte ${pot} CHF`;
+  const list = $('prize-list');
+  list.replaceChildren();
+  const scored = PPResults.score(data);
+  if (!data.lineup.length || !scored.length) {
+    list.append(el('li', 'muted', 'Disponible une fois la programmation enregistrée.'));
+    prizeText = '';
+    $('prize-copy').hidden = true;
+    return;
+  }
+  // Joueurs à égalité : on additionne les parts des places qu'ils occupent, puis on partage.
+  const winners = [];
+  const byRank = new Map();
+  scored.forEach((p) => byRank.set(p.rank, [...(byRank.get(p.rank) || []), p]));
+  [...byRank.keys()].sort((a, b) => a - b).forEach((rank) => {
+    const group = byRank.get(rank);
+    let share = 0;
+    for (let place = rank; place < rank + group.length; place += 1) share += SHARES[place - 1] || 0;
+    if (share > 0) group.forEach((p) => winners.push({ p, rank, amount: (pot * share) / group.length, tie: group.length > 1 }));
+  });
+  const paidBy = new Map((data.players || []).map((p) => [p.pseudo, p.paid]));
+  const lines = winners.map(({ p, rank, amount, tie }) => {
+    const place = `${rank === 1 ? '1er' : `${rank}e`}${tie ? ' ex æquo' : ''}`;
+    const unpaid = paidBy.get(p.pseudo) === false ? ' (pas encore payé)' : '';
+    const li = el('li', 'prize-item');
+    li.append(el('span', 'prize-rank', place), el('span', 'paid-name', `${p.pseudo}${unpaid}`),
+      el('span', 'muted', `${p.points} pts`), el('strong', null, chf(amount)));
+    list.append(li);
+    return `${place} : ${p.pseudo}, ${p.points} pts → ${chf(amount)}`;
+  });
+  prizeText = `PP2027 · cagnotte ${pot} CHF\n${lines.join('\n')}`;
+  $('prize-copy').hidden = false;
+}
+
+$('prize-copy').addEventListener('click', async () => {
+  const btn = $('prize-copy');
+  await copy(prizeText, $('remind-feedback'), '');
+  btn.textContent = 'Copié ✓';
+  setTimeout(() => { btn.textContent = 'Copier le récapitulatif'; }, 2000);
+});
+
+// ---------- Sauvegarde ----------
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = el('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const today = () => new Date().toISOString().slice(0, 10);
+
+$('backup-json').addEventListener('click', () => {
+  const backup = {
+    exportedAt: new Date().toISOString(),
+    published: data.published,
+    entryFee: PP.ENTRY_FEE,
+    lineup: data.lineup,
+    aliases: data.aliases,
+    players: data.players,
+  };
+  download(`pp2027-sauvegarde-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+});
+
+$('backup-csv').addEventListener('click', () => {
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['Pseudo', 'Payé', 'Artistes', ...Array.from({ length: 20 }, (_, i) => `Artiste ${i + 1}`)];
+  const rows = (data.players || []).map((p) => {
+    const picks = p.picks || [];
+    return [p.pseudo, p.paid ? 'oui' : 'non', pickCount(p), ...Array.from({ length: 20 }, (_, i) => picks[i] || '')];
+  });
+  const csv = [head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
+  download(`pp2027-pronos-${today()}.csv`, `﻿${csv}`, 'text/csv;charset=utf-8');
+});
+
+// ---------- Message d'accueil ----------
+async function loadMessage() {
+  try {
+    const message = await PP.rpc('pp2027_message', {});
+    $('message-input').value = message || '';
+    $('message-state').textContent = message ? 'Affiché' : 'Aucun';
+  } catch {
+    $('message-state').textContent = '';
+    $('message-error').textContent = 'Exécute supabase/admin-tools.sql pour activer le message d’accueil.';
+  }
+}
+
+$('message-save').addEventListener('click', async () => {
+  $('message-error').textContent = '';
+  try {
+    const message = await PP.rpc('pp2027_admin_set_message', { p_code: code, p_message: $('message-input').value });
+    $('message-input').value = message || '';
+    $('message-state').textContent = message ? 'Affiché ✓' : 'Aucun';
+  } catch (err) {
+    $('message-error').textContent = /function|schema cache/i.test(err.message)
+      ? 'Exécute supabase/admin-tools.sql pour activer le message d’accueil.'
+      : err.message;
+  }
+});
 
 // ---------- Changer le code admin ----------
 $('code-form').addEventListener('submit', async (event) => {

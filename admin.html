@@ -48,9 +48,30 @@
           <h2>Joueurs et paiements</h2>
           <span class="picks-state" id="paid-summary"></span>
         </div>
-        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 10 CHF : les joueurs voient seulement le montant de la cagnotte, jamais qui a payé. Touche × pour supprimer un joueur (définitif).</p>
+        <p class="muted" style="margin:0 0 10px">Coche les joueurs qui ont payé leurs 10 CHF : les joueurs voient seulement le montant de la cagnotte, jamais qui a payé. Touche ✎ pour renommer un joueur, × pour le supprimer (définitif).</p>
         <ul class="paid-list" id="paid-list"></ul>
         <p class="field-error" id="paid-error" role="alert"></p>
+      </section>
+
+      <!-- Relances -->
+      <section class="card">
+        <h2>Relances</h2>
+        <p class="muted" style="margin:0 0 10px">Messages prêts à coller dans le groupe WhatsApp.</p>
+        <div class="remind" id="remind-paid"></div>
+        <div class="remind" id="remind-picks"></div>
+        <p class="invite-feedback" id="remind-feedback" role="status"></p>
+      </section>
+
+      <!-- Message d'accueil -->
+      <section class="card">
+        <div class="picks-head">
+          <h2>Message d’accueil</h2>
+          <span class="picks-state" id="message-state"></span>
+        </div>
+        <p class="muted" style="margin:0 0 10px">Affiché en haut de la page d’accueil pour tous les joueurs. Laisse vide pour ne rien afficher.</p>
+        <textarea id="message-input" rows="3" maxlength="280" placeholder="Plus que 3 jours pour vos pronos !"></textarea>
+        <p class="field-error" id="message-error" role="alert"></p>
+        <button class="btn btn-secondary" type="button" id="message-save">Enregistrer le message</button>
       </section>
 
       <!-- 3. Programmation officielle -->
@@ -63,6 +84,14 @@
         <button class="btn btn-primary" type="button" id="lineup-save">Enregistrer la programmation</button>
       </section>
 
+      <!-- Pronos des joueurs : masqués par défaut, pour ne pas voir les noms par mégarde -->
+      <section class="card" id="spoiler-gate">
+        <h2>Pronos des joueurs</h2>
+        <p class="muted" style="margin:0 0 12px">Masqués pour que tu ne voies pas les artistes des autres par mégarde : noms à vérifier, aperçu du classement et trophées. Ils se masquent à nouveau quand tu quittes la page.</p>
+        <button class="btn btn-secondary" type="button" id="spoiler-btn">Afficher les pronos</button>
+      </section>
+
+      <div id="spoilers" hidden>
       <!-- 4. Cas douteux -->
       <section class="card">
         <h2>Noms à vérifier</h2>
@@ -78,6 +107,29 @@
         <div id="ranking"></div>
         <h2 class="section-title">Trophées</h2>
         <div class="awards" id="awards"></div>
+      </section>
+      <button class="btn btn-secondary" type="button" id="spoiler-hide">Masquer les pronos</button>
+      </div>
+
+      <!-- Gains -->
+      <section class="card">
+        <div class="picks-head">
+          <h2>Gains</h2>
+          <span class="picks-state" id="prize-pot"></span>
+        </div>
+        <p class="muted" style="margin:0 0 10px">Cagnotte des joueurs qui ont payé : 60 % au 1er, 25 % au 2e, 15 % au 3e. En cas d’égalité, les places sont additionnées puis partagées. Calculé avec le classement actuel.</p>
+        <ul class="prize-list" id="prize-list"></ul>
+        <button class="btn btn-secondary" type="button" id="prize-copy">Copier le récapitulatif</button>
+      </section>
+
+      <!-- Sauvegarde -->
+      <section class="card">
+        <h2>Sauvegarde</h2>
+        <p class="muted" style="margin:0 0 10px">Télécharge tous les joueurs, pronos, paiements et la programmation. Le fichier contient les pronos de tout le monde.</p>
+        <div class="backup-actions">
+          <button class="btn btn-secondary" type="button" id="backup-json">Tout (JSON)</button>
+          <button class="btn btn-secondary" type="button" id="backup-csv">Pronos (tableur CSV)</button>
+        </div>
       </section>
 
       <!-- 6. Code admin -->

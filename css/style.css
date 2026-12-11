@@ -86,6 +86,16 @@ a { color: var(--primary); }
 .paid-item .paid-label { flex: 1; }
 .paid-delete { flex: 0 0 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .paid-delete:hover, .paid-delete:focus-visible { background: var(--surface-2); color: var(--primary); }
+.announce { font-size: 1rem; font-weight: 600; white-space: pre-line; }
+.remind + .remind { margin-top: 14px; }
+.remind .subhead { margin-top: 0; }
+.remind-names { margin: 0 0 8px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.prize-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.prize-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 8px; }
+.prize-item .prize-rank { min-width: 3.2em; font-size: 0.95rem; font-weight: 700; color: var(--primary); }
+.backup-actions { display: grid; gap: 8px; }
+#spoiler-hide { margin-bottom: 16px; }
+#message-input { width: 100%; margin-bottom: 6px; }
 
 .poster-tagline {
   margin: 10px 0 0;
