@@ -204,7 +204,8 @@ main { padding: 22px 20px 8px; flex: 1; }
 
 label { display: block; font-weight: 600; margin-bottom: 8px; color: #cfcfcf; }
 
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   width: 100%;
   padding: 14px;
   background: var(--surface-2);
@@ -216,8 +217,10 @@ input[type="text"] {
   margin-bottom: 6px;
 }
 
-input[type="text"]::placeholder { color: #777; }
-input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.25); }
+input[type="text"]::placeholder,
+input[type="password"]::placeholder { color: #777; }
+input[type="text"]:focus,
+input[type="password"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 77, 77, 0.25); }
 
 .field-error { min-height: 1.4em; margin: 0 0 10px; font-size: 0.85rem; color: var(--primary); }
 
@@ -600,3 +603,11 @@ textarea:focus { outline: none; border-color: var(--primary); }
 .progress-track { grid-column: 1 / -1; height: 5px; border-radius: 2px; background: var(--border); overflow: hidden; }
 .progress-track span { display: block; height: 100%; background: var(--primary); }
 .progress-item.is-done .progress-track span { background: #7bd88f; }
+
+/* ---------- Comptes ---------- */
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 10px 0 16px; background: var(--surface-2); border-radius: 12px; }
+.auth-tab { padding: 10px 8px; border: 0; border-radius: 9px; background: transparent; color: #cfcfcf; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.auth-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
+.account summary { cursor: pointer; font-weight: 700; }
+.account[open] summary { margin-bottom: 14px; }
+.account .actions { margin-bottom: 0; }

@@ -1,4 +1,5 @@
-// PP2027 — accueil : inscription (pseudo), changement de pseudo unique, compte à rebours.
+// PP2027 — accueil : inscription ou connexion (pseudo + mot de passe), changement de pseudo unique,
+// mot de passe du compte, compte à rebours.
 const onboarding = document.getElementById('onboarding');
 const onboardingTitle = document.getElementById('onboarding-title');
 const onboardingText = document.getElementById('onboarding-text');
@@ -12,35 +13,54 @@ const locked = document.getElementById('pseudo-locked');
 const chip = document.getElementById('player-chip');
 const inviteField = document.getElementById('invite-field');
 const inviteInput = document.getElementById('invite');
+const authTabs = document.getElementById('auth-tabs');
+const tabSignup = document.getElementById('tab-signup');
+const tabLogin = document.getElementById('tab-login');
+const passwordField = document.getElementById('password-field');
+const passwordInput = document.getElementById('password');
+const deviceHint = document.getElementById('device-hint');
 
-// 'first' = inscription, 'rename' = changement unique.
-let mode = 'first';
+// 'signup' = inscription, 'login' = connexion à un compte existant, 'rename' = changement unique.
+let mode = 'signup';
 let busy = false;
 
-function submitLabel() {
-  return mode === 'rename' ? 'Changer mon pseudo' : 'C’est parti';
-}
+const LABELS = { signup: 'C’est parti', login: 'Me connecter', rename: 'Changer mon pseudo' };
+const TEXTS = {
+  signup: 'Choisis le pseudo qui apparaîtra au classement et un mot de passe pour retrouver tes pronos.',
+  login: 'Entre ton pseudo et ton mot de passe pour retrouver tes pronos sur cet appareil.',
+  rename: 'Attention : tu ne peux changer de pseudo qu’une seule fois.',
+};
 
 function showForm(nextMode, prefill) {
   mode = nextMode;
   const renaming = mode === 'rename';
   onboardingTitle.textContent = renaming ? 'Changer de pseudo' : 'Bienvenue dans le jeu';
-  onboardingText.textContent = renaming
-    ? 'Attention : tu ne peux changer de pseudo qu’une seule fois.'
-    : 'Choisis le pseudo qui apparaîtra au classement.';
+  onboardingText.textContent = TEXTS[mode];
   onboardingText.classList.toggle('warning-text', renaming);
-  submit.textContent = submitLabel();
+  submit.textContent = LABELS[mode];
   cancel.hidden = !renaming;
-  inviteField.hidden = renaming;
+  authTabs.hidden = renaming;
+  tabSignup.setAttribute('aria-selected', String(mode === 'signup'));
+  tabLogin.setAttribute('aria-selected', String(mode === 'login'));
+  inviteField.hidden = mode !== 'signup';
+  passwordField.hidden = renaming;
+  deviceHint.hidden = renaming;
+  passwordInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  passwordInput.placeholder = mode === 'login' ? '' : '6 caractères minimum';
+  input.autocomplete = mode === 'login' ? 'username' : 'nickname';
   error.textContent = '';
   locked.hidden = true;
 
   onboarding.hidden = false;
   home.hidden = true;
   chip.hidden = true;
-  input.value = prefill || '';
+  if (prefill !== undefined) input.value = prefill || '';
+  passwordInput.value = '';
   input.focus();
 }
+
+tabSignup.addEventListener('click', () => showForm('signup'));
+tabLogin.addEventListener('click', () => showForm('login'));
 
 function showHome(player) {
   onboarding.hidden = true;
@@ -50,10 +70,13 @@ function showHome(player) {
   chip.hidden = false;
   chip.textContent = player.pseudo;
   chip.title = player.pseudoChanged ? 'Pseudo déjà changé' : 'Changer de pseudo (une seule fois)';
+  // Inscrit avant les comptes : pas encore de mot de passe.
+  protect.hidden = player.hasPassword !== false;
+  account.hidden = !player.hasPassword;
 }
 
 function validatePseudo(value) {
-  if (!value) return 'Choisis un pseudo pour continuer.';
+  if (!value) return mode === 'login' ? 'Entre ton pseudo.' : 'Choisis un pseudo pour continuer.';
   if (value.length < 2) return PP.ERRORS.pseudo_too_short;
   const player = PP.getPlayer();
   if (mode === 'rename' && player && value === player.pseudo) return PP.ERRORS.same_pseudo;
@@ -70,28 +93,43 @@ form.addEventListener('submit', async (event) => {
     input.focus();
     return;
   }
+  const password = passwordInput.value;
+  if (mode !== 'rename' && !password) {
+    error.textContent = 'Entre ton mot de passe.';
+    passwordInput.focus();
+    return;
+  }
+  if (mode === 'signup' && password.length < 6) {
+    error.textContent = PP.ERRORS.password_too_short;
+    passwordInput.focus();
+    return;
+  }
   const invite = inviteInput.value.trim();
-  if (mode === 'first' && !invite) {
+  if (mode === 'signup' && !invite) {
     error.textContent = 'Entre le mot de passe du jeu, donné par l’organisateur.';
     inviteInput.focus();
     return;
   }
 
   busy = true;
-  submit.textContent = 'Enregistrement…';
+  submit.textContent = mode === 'login' ? 'Connexion…' : 'Enregistrement…';
   try {
-    const player = mode === 'rename' ? await PP.rename(pseudo) : await PP.register(pseudo, invite);
+    let player;
+    if (mode === 'rename') player = await PP.rename(pseudo);
+    else if (mode === 'login') player = await PP.login(pseudo, password);
+    else player = await PP.register(pseudo, invite, password);
     inviteInput.value = '';
+    passwordInput.value = '';
     showHome(player);
   } catch (err) {
-    if (err.code === 'unknown_player') {
-      showForm('first', pseudo);
-    }
+    if (err.code === 'unknown_player') showForm('signup', pseudo);
     error.textContent = err.message;
-    (err.code === 'bad_invite' ? inviteInput : input).focus();
+    if (err.code === 'bad_invite') inviteInput.focus();
+    else if (err.code && err.code.startsWith('password') || err.code === 'bad_login') passwordInput.focus();
+    else input.focus();
   } finally {
     busy = false;
-    submit.textContent = submitLabel();
+    submit.textContent = LABELS[mode];
   }
 });
 
@@ -108,6 +146,60 @@ chip.addEventListener('click', () => {
   } else {
     locked.hidden = !locked.hidden;
   }
+});
+
+// ---------- Mot de passe du compte ----------
+const protect = document.getElementById('protect');
+const account = document.getElementById('account');
+
+// Formulaire « choisir / changer son mot de passe ».
+function passwordForm(formId, inputId, errorId, buttonId, done) {
+  const f = document.getElementById(formId);
+  const field = document.getElementById(inputId);
+  const err = document.getElementById(errorId);
+  const button = document.getElementById(buttonId);
+  const label = button.textContent;
+  // Le pseudo, pour que le gestionnaire de mots de passe du téléphone l'enregistre avec.
+  const user = f.querySelector('[autocomplete="username"]');
+  field.addEventListener('input', () => {
+    err.textContent = '';
+  });
+  f.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+    if (field.value.length < 6) {
+      err.textContent = PP.ERRORS.password_too_short;
+      field.focus();
+      return;
+    }
+    const player = PP.getPlayer();
+    if (user && player) user.value = player.pseudo;
+    button.disabled = true;
+    button.textContent = 'Enregistrement…';
+    try {
+      const updated = await PP.setPassword(field.value);
+      field.value = '';
+      done(updated, err);
+    } catch (e) {
+      err.textContent = e.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+}
+
+passwordForm('protect-form', 'protect-password', 'protect-error', 'protect-submit', (player) => showHome(player));
+passwordForm('account-form', 'account-password', 'account-error', 'account-submit', (player, err) => {
+  showHome(player);
+  err.textContent = 'Mot de passe changé ✓';
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  if (!window.confirm('Te déconnecter de cet appareil ? Tu pourras revenir avec ton pseudo et ton mot de passe.')) return;
+  const player = PP.getPlayer();
+  PP.forget();
+  showForm('login', player ? player.pseudo : '');
 });
 
 // ---------- Nombre de joueurs ----------
@@ -209,14 +301,14 @@ if (tick()) {
 async function start() {
   const cached = PP.getPlayer();
   if (!PP.getToken() || !cached) {
-    showForm('first', PP.getLegacyPseudo());
+    showForm('signup', PP.getLegacyPseudo());
     return;
   }
   showHome(cached);
   try {
     showHome(await PP.refresh());
   } catch (err) {
-    if (err.code === 'unknown_player') showForm('first', cached.pseudo);
+    if (err.code === 'unknown_player') showForm('login', cached.pseudo);
     // Hors ligne : on garde l'affichage du dernier état connu.
   }
 }

@@ -24,10 +24,18 @@
     <!-- Onboarding : affiché tant qu'aucun pseudo n'est enregistré -->
     <section class="card onboarding" id="onboarding" hidden aria-labelledby="onboarding-title">
       <h2 id="onboarding-title">Bienvenue dans le jeu</h2>
+      <div class="auth-tabs" id="auth-tabs" role="tablist">
+        <button type="button" role="tab" class="auth-tab" id="tab-signup" aria-selected="true">Nouveau joueur</button>
+        <button type="button" role="tab" class="auth-tab" id="tab-login" aria-selected="false">Déjà inscrit</button>
+      </div>
       <p class="muted" id="onboarding-text">Choisis le pseudo qui apparaîtra au classement.</p>
       <form id="onboarding-form" novalidate>
         <label for="pseudo">Ton pseudo</label>
         <input type="text" id="pseudo" name="pseudo" maxlength="20" autocomplete="nickname" placeholder="Nathan" required>
+        <div id="password-field">
+          <label for="password" style="margin-top:12px" id="password-label">Ton mot de passe</label>
+          <input type="password" id="password" name="password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum">
+        </div>
         <div id="invite-field">
           <label for="invite" style="margin-top:12px">Mot de passe du jeu</label>
           <input type="text" id="invite" name="invite" autocomplete="off" spellcheck="false" class="secret-input" placeholder="Donné par l'organisateur">
@@ -38,7 +46,7 @@
           <button class="btn btn-secondary" type="button" id="pseudo-cancel" hidden>Annuler</button>
         </div>
       </form>
-      <p class="muted device-hint">⚠️ Tes pronos sont gardés sur cet appareil : reviens toujours avec le même téléphone et le même navigateur, et pas en navigation privée.</p>
+      <p class="muted device-hint" id="device-hint">🔑 Avec ton pseudo et ton mot de passe, tu retrouves tes pronos sur n’importe quel téléphone ou ordinateur.</p>
     </section>
 
     <!-- Message affiché si le changement de pseudo a déjà été utilisé -->
@@ -61,6 +69,19 @@
         <p class="pot" id="pot" hidden></p>
       </section>
 
+      <!-- Joueur inscrit avant les comptes : on lui demande de choisir un mot de passe -->
+      <section class="card card-warning" id="protect" hidden aria-labelledby="protect-title">
+        <h2 id="protect-title">🔑 Protège ton compte</h2>
+        <p class="muted" style="margin:0 0 12px">Choisis un mot de passe : tu pourras retrouver tes pronos sur un autre téléphone, même si tu perds celui-ci.</p>
+        <form id="protect-form" novalidate>
+          <input type="text" name="username" autocomplete="username" hidden>
+          <label for="protect-password">Ton mot de passe</label>
+          <input type="password" id="protect-password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum">
+          <p class="field-error" id="protect-error" role="alert"></p>
+          <button class="btn btn-primary" type="submit" id="protect-submit">Enregistrer mon mot de passe</button>
+        </form>
+      </section>
+
       <nav class="actions" aria-label="Actions principales">
         <a class="btn btn-primary" href="pronos.html">Faire mes pronos</a>
         <a class="btn btn-secondary" href="classement.html">Classement</a>
@@ -68,6 +89,20 @@
         <button class="btn btn-secondary" type="button" id="invite-btn">Inviter des amis</button>
         <p class="invite-feedback" id="invite-feedback" role="status"></p>
       </nav>
+
+      <details class="card account" id="account" hidden>
+        <summary>Mon compte</summary>
+        <form id="account-form" novalidate>
+          <input type="text" name="username" autocomplete="username" hidden>
+          <label for="account-password">Nouveau mot de passe</label>
+          <input type="password" id="account-password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum">
+          <p class="field-error" id="account-error" role="alert"></p>
+          <div class="actions">
+            <button class="btn btn-secondary" type="submit" id="account-submit">Changer mon mot de passe</button>
+            <button class="btn btn-secondary" type="button" id="logout-btn">Se déconnecter</button>
+          </div>
+        </form>
+      </details>
     </div>
   </main>
 

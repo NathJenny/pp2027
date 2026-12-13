@@ -184,7 +184,25 @@ function render() {
             : err.message;
         }
       });
-      li.append(label, edit, del);
+      // Mot de passe oublié : l'organisateur donne un mot de passe provisoire.
+      const key = el('button', 'paid-delete', '🔑');
+      key.type = 'button';
+      key.title = `Nouveau mot de passe pour ${p.pseudo}`;
+      key.setAttribute('aria-label', `Donner un nouveau mot de passe à ${p.pseudo}`);
+      key.addEventListener('click', async () => {
+        const next = prompt(`Mot de passe oublié ?\nNouveau mot de passe provisoire pour ${p.pseudo} (6 caractères minimum). Ses appareils seront déconnectés ; il pourra le changer ensuite dans « Mon compte ».`) || '';
+        if (!next) return;
+        $('paid-error').textContent = '';
+        try {
+          await PP.rpc('pp2027_admin_reset_password', { p_code: code, p_pseudo: p.pseudo, p_new: next });
+          $('paid-error').textContent = `Nouveau mot de passe enregistré pour ${p.pseudo} ✓`;
+        } catch (err) {
+          $('paid-error').textContent = /function|schema cache/i.test(err.message)
+            ? 'Exécute supabase/accounts.sql pour activer les mots de passe.'
+            : err.message;
+        }
+      });
+      li.append(label, edit, key, del);
       paidList.append(li);
     });
   }

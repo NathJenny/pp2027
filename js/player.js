@@ -1,5 +1,6 @@
 // PP2027 — joueur courant et accès à Supabase, partagés par toutes les pages.
-// Pas de compte : l'inscription renvoie une clé secrète gardée sur l'appareil (localStorage).
+// L'inscription renvoie une clé secrète gardée sur l'appareil (localStorage).
+// Avec un mot de passe, la connexion (pseudo + mot de passe) renvoie la même clé sur un autre appareil.
 // Toutes les règles (pseudo unique, changement unique, clôture) sont imposées côté serveur
 // par les fonctions pp2027_* (voir supabase/schema.sql).
 const PP = {
@@ -65,6 +66,10 @@ const PP = {
     unknown_player: 'Ton inscription est introuvable sur cet appareil.',
     forbidden: 'Code admin incorrect.',
     bad_invite: 'Mot de passe du jeu incorrect. Demande-le à l’organisateur.',
+    password_too_short: 'Ton mot de passe doit faire au moins 6 caractères.',
+    password_too_long: 'Ton mot de passe doit faire 72 caractères au maximum.',
+    bad_login: 'Pseudo ou mot de passe incorrect.',
+    too_many_tries: 'Trop d’essais ratés. Réessaie dans 15 minutes.',
     network: 'Connexion impossible. Vérifie ta connexion et réessaie.',
   },
 
@@ -151,11 +156,23 @@ const PP = {
     return err;
   },
 
-  async register(pseudo, invite) {
-    const result = await PP.rpc('pp2027_register', { p_pseudo: pseudo, p_invite: invite });
+  async register(pseudo, invite, password) {
+    const result = await PP.rpc('pp2027_register', { p_pseudo: pseudo, p_invite: invite, p_password: password });
     PP.write(PP.TOKEN_KEY, result.token);
     PP.write(PP.LEGACY_PSEUDO_KEY, null);
     return PP.setPlayer(result.player);
+  },
+
+  async login(pseudo, password) {
+    const result = await PP.rpc('pp2027_login', { p_pseudo: pseudo, p_password: password });
+    if (!result || result.error) throw PP.error(result && result.error in PP.ERRORS ? result.error : 'bad_login');
+    PP.write(PP.TOKEN_KEY, result.token);
+    PP.write(PP.LEGACY_PSEUDO_KEY, null);
+    return PP.setPlayer(result.player);
+  },
+
+  async setPassword(password) {
+    return PP.setPlayer(await PP.rpc('pp2027_set_password', { p_token: PP.getToken(), p_password: password }));
   },
 
   async refresh() {
