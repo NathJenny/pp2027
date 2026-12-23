@@ -264,6 +264,9 @@ input[type="password"]:focus { outline: none; border-color: var(--primary); box-
 .progress { height: 6px; background: var(--surface-2); border-radius: 6px; margin: 12px 0; overflow: hidden; }
 .progress-bar { height: 100%; width: 0; background: var(--primary); border-radius: 6px; transition: width 0.25s; }
 .picks-hint { margin: 0; font-size: 0.85rem; }
+.picks-hint p { margin: 0 0 8px; line-height: 1.4; }
+.picks-hint p:last-child { margin-bottom: 0; }
+.picks-hint strong { color: var(--text); }
 
 .picks-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
 .pick { display: flex; align-items: center; gap: 10px; }
