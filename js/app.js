@@ -203,7 +203,8 @@ document.getElementById('logout-btn').addEventListener('click', () => {
 });
 
 // ---------- Nombre de joueurs ----------
-// Seuls comptent les joueurs qui ont déjà inscrit au moins un artiste.
+// Commencé = au moins un artiste enregistré (listes finies comprises). Fini = les 20 cases remplies.
+const playersStats = document.getElementById('players-stats');
 const playersCount = document.getElementById('players-count');
 let countLoaded = false;
 const pot = document.getElementById('pot');
@@ -212,13 +213,20 @@ async function loadPlayerCount() {
   if (countLoaded) return;
   countLoaded = true;
   try {
-    const data = await PP.results();
-    const n = data.pickedCount;
-    if (typeof n !== 'number') return;
-    playersCount.textContent = n === 0
-      ? 'Personne n’a encore fait ses pronos. À toi de lancer le jeu !'
-      : `${n} joueur${n > 1 ? 's ont' : ' a'} déjà fait ${n > 1 ? 'leurs' : 'ses'} pronos.`;
-    playersCount.hidden = false;
+    const [data, progress] = await Promise.all([
+      PP.results(),
+      PP.rpc('pp2027_progress', { p_token: PP.getToken() }),
+    ]);
+    const started = progress.filter((p) => p.count > 0).length;
+    const done = progress.filter((p) => p.count >= 20).length;
+    const total = progress.length;
+    document.getElementById('started-count').textContent = `${started} / ${total}`;
+    document.getElementById('started-label').textContent = started > 1 ? 'ont commencé leurs pronos' : 'a commencé ses pronos';
+    document.getElementById('done-count').textContent = `${done} / ${total}`;
+    document.getElementById('done-label').textContent = done > 1 ? 'ont fini leurs 20 artistes' : 'a fini ses 20 artistes';
+    playersStats.hidden = started === 0;
+    playersCount.textContent = 'Personne n’a encore commencé ses pronos. À toi de lancer le jeu !';
+    playersCount.hidden = started > 0;
     if (typeof data.paidCount === 'number' && data.paidCount > 0) {
       pot.textContent = `Cagnotte : ${data.paidCount * PP.ENTRY_FEE} CHF`;
       pot.hidden = false;

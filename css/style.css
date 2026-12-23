@@ -62,6 +62,18 @@ a { color: var(--primary); }
 
 .poster-title { display: flex; flex-wrap: wrap; column-gap: 0.22em; }
 
+.players-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+}
+.players-stats[hidden] { display: none; }
+.players-stat { margin: 0; text-align: center; font-size: 0.85rem; color: var(--text-muted); }
+.players-stat-value { display: block; font-size: 1.4rem; font-weight: 800; color: var(--text); }
+.players-stat.is-done .players-stat-value { color: #7bd88f; }
 .players-count {
   margin: 14px 0 0;
   padding-top: 12px;
