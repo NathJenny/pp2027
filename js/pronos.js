@@ -14,7 +14,9 @@ const saveBtn = document.getElementById('picks-save');
 
 let savedPicks = [];
 let busy = false;
-const closed = () => Date.now() >= PP.DEADLINE.getTime();
+let serverClosed = false; // la base a répondu « fermé » (horloge de l'appareil en retard)
+const closed = () => serverClosed || Date.now() >= PP.DEADLINE.getTime();
+const conflictBox = document.getElementById('conflict');
 
 // ---------- Construction des 20 cases ----------
 const inputs = [];
@@ -284,7 +286,9 @@ function render() {
     badge.hidden = false;
     badge.textContent = `+${shown}`;
     badge.className = `pick-points ${tierClass}${slot ? ` is-${slot}` : ''}`;
-    const level = artist ? PP.TIER_LABELS[artist.t] : PP.TIER_LABELS.out;
+    // Que des signes (« !!! », « ? ») : ça peut être un vrai groupe, on demande juste de vérifier.
+    const oddName = !/[\p{L}\p{N}]/u.test(name);
+    const level = artist ? PP.TIER_LABELS[artist.t] : `${PP.TIER_LABELS.out}${oddName ? ', nom sans lettre : vérifie-le' : ''}`;
     meta.hidden = false;
     meta.className = `pick-meta ${tierClass}`;
     meta.textContent =
@@ -313,7 +317,29 @@ function render() {
   saveBtn.hidden = closed();
 }
 
+// Fermeture pendant que la page est ouverte : on affiche la liste enregistrée, la seule qui compte.
+let locked = false;
+async function closeNow() {
+  if (locked) return;
+  const lost = isDirty();
+  conflictBox.hidden = true;
+  fill(savedPicks);
+  lock();
+  render();
+  errorEl.textContent = lost
+    ? 'Les pronos sont fermés. Tes dernières modifications n’ont pas été enregistrées : voici ta liste enregistrée, elle est définitive.'
+    : 'Les pronos sont fermés. Ta liste enregistrée est définitive.';
+  try {
+    savedPicks = normalizeSaved((await PP.refresh()).picks);
+    fill(savedPicks);
+    render();
+  } catch {
+    /* hors ligne : on garde la dernière liste connue */
+  }
+}
+
 function lock() {
+  locked = true;
   inputs.forEach((input) => {
     input.readOnly = true;
   });
@@ -323,11 +349,47 @@ function lock() {
 }
 
 // ---------- Enregistrement ----------
+const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function showConflict(other) {
+  const mine = new Set(currentPicks().map(PP.artistKey));
+  const theirs = new Set(other.map(PP.artistKey));
+  const only = (list, set) => list.filter((name) => name && !set.has(PP.artistKey(name)));
+  const plus = only(other, mine);
+  const minus = only(currentPicks(), theirs);
+  document.getElementById('conflict-detail').textContent = [
+    plus.length ? `Seulement dans l’autre liste : ${plus.join(', ')}.` : '',
+    minus.length ? `Seulement ici : ${minus.join(', ')}.` : '',
+    !plus.length && !minus.length ? 'Les artistes sont les mêmes, mais pas dans les mêmes cases.' : '',
+  ].filter(Boolean).join(' ');
+  conflictBox.hidden = false;
+  conflictBox.other = other;
+}
+
+document.getElementById('conflict-other').addEventListener('click', () => {
+  conflictBox.hidden = true;
+  if (closed()) { closeNow(); return; }
+  savedPicks = conflictBox.other;
+  fill(savedPicks);
+  render();
+});
+
+document.getElementById('conflict-mine').addEventListener('click', () => {
+  conflictBox.hidden = true;
+  savedPicks = conflictBox.other; // le joueur a vu l'autre liste et choisit de la remplacer
+  form.requestSubmit();
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (busy || closed()) return;
+  if (busy) return;
+  if (closed()) {
+    closeNow();
+    return;
+  }
   closeSuggestions();
   errorEl.textContent = '';
+  conflictBox.hidden = true;
 
   if (findDuplicates().size) {
     errorEl.textContent = 'Tu as annoncé le même artiste deux fois. Corrige les cases en rouge.';
@@ -337,12 +399,21 @@ form.addEventListener('submit', async (event) => {
   busy = true;
   render();
   try {
+    // Liste changée ailleurs depuis l'ouverture de cette page ? On prévient au lieu de l'écraser.
+    const latest = normalizeSaved((await PP.refresh()).picks);
+    if (!sameList(latest, savedPicks) && !sameList(latest, currentPicks())) {
+      showConflict(latest);
+      return;
+    }
     const player = await PP.savePicks(currentPicks());
     savedPicks = normalizeSaved(player.picks);
     fill(savedPicks);
   } catch (err) {
     errorEl.textContent = err.message;
-    if (err.code === 'closed') lock();
+    if (err.code === 'closed') {
+      serverClosed = true;
+      closeNow();
+    }
   } finally {
     busy = false;
     render();
@@ -479,11 +550,32 @@ async function start() {
 
   const player = await PP.requirePlayer();
   if (player) {
-    const dirty = isDirty();
-    savedPicks = normalizeSaved(player.picks);
-    if (!dirty) fill(savedPicks);
+    // Déjà en train de taper : on garde l'ancienne base, l'enregistrement préviendra si la liste a changé ailleurs.
+    if (!isDirty()) {
+      savedPicks = normalizeSaved(player.picks);
+      fill(savedPicks);
+    }
   }
   render();
 }
+
+// Retour sur la page : sans modification en cours, on reprend la dernière liste enregistrée.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || busy || isDirty() || !PP.getToken()) return;
+  try {
+    const latest = normalizeSaved((await PP.refresh()).picks);
+    if (busy || isDirty()) return;
+    savedPicks = latest;
+    fill(savedPicks);
+    render();
+  } catch {
+    /* hors ligne : rien à changer */
+  }
+});
+
+// Fermeture à midi même si la page est restée ouverte.
+setInterval(() => {
+  if (!locked && !busy && closed()) closeNow();
+}, 1000);
 
 start();

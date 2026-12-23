@@ -48,6 +48,13 @@
 
       <div class="save-bar">
         <p class="save-error" id="picks-error" role="alert"></p>
+        <!-- Liste modifiée entre-temps sur un autre appareil : le joueur choisit laquelle garder -->
+        <div class="conflict" id="conflict" role="alert" hidden>
+          <p><strong>Ta liste a changé sur un autre appareil.</strong> Rien n'est enregistré pour l'instant.</p>
+          <p id="conflict-detail"></p>
+          <button class="btn btn-secondary btn-small" type="button" id="conflict-other">Reprendre l'autre liste</button>
+          <button class="btn btn-secondary btn-small" type="button" id="conflict-mine">Garder celle-ci</button>
+        </div>
         <button class="btn btn-primary" type="submit" form="picks-form" id="picks-save">Enregistrer mes pronos</button>
       </div>
 

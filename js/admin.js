@@ -61,7 +61,7 @@ async function parseLineup() {
     // On retire les puces (« - », « • ») et la numérotation (« 1. », « 2) »), jamais un chiffre qui fait
     // partie du nom (50 Cent, 47ter) ni le tiret de -M-.
     .map((line) => line.replace(/^\s*(?:[•*·–—]\s*|-\s+)?(?:\d{1,3}\s*[.)]\s*(?=\D))?/, '').trim().replace(/\s+/g, ' '))
-    .filter(Boolean)
+    .filter((name) => !/^[-–—•*·._=\s]*$/.test(name)) // ligne vide ou de séparation
     .filter((name) => {
       const key = PP.artistKey(name);
       return key && !seen.has(key) && seen.add(key);
@@ -350,13 +350,15 @@ function renderReminders(players, paidKnown) {
 
 // ---------- Pronos masqués ----------
 $('spoiler-btn').addEventListener('click', () => {
-  if (!confirm('Afficher les pronos des joueurs ? Tu vas voir les artistes qu’ils ont choisis.')) return;
+  if (!confirm('Afficher les pronos des joueurs ? Tu vas voir les artistes qu’ils ont choisis, le classement et les gains.')) return;
   $('spoilers').hidden = false;
   $('spoiler-gate').hidden = true;
+  renderPrizes();
 });
 $('spoiler-hide').addEventListener('click', () => {
   $('spoilers').hidden = true;
   $('spoiler-gate').hidden = false;
+  renderPrizes();
   $('spoiler-gate').scrollIntoView({ block: 'center' });
 });
 
@@ -375,6 +377,13 @@ function renderPrizes() {
     list.append(el('li', 'muted', data.lineup.length
       ? 'Aucun joueur n’est marqué comme payé : pas de gains à partager.'
       : 'Disponible une fois la programmation enregistrée.'));
+    prizeText = '';
+    $('prize-copy').hidden = true;
+    return;
+  }
+  // Même protection que les pronos : ni noms ni points avant le clic sur « Afficher ».
+  if ($('spoilers').hidden) {
+    list.append(el('li', 'muted', 'Gagnants masqués. Clique sur « Afficher les pronos » pour les voir.'));
     prizeText = '';
     $('prize-copy').hidden = true;
     return;

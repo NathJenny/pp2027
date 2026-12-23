@@ -57,6 +57,7 @@ const PPArtists = {
   // Même chose sans attendre : undefined tant que le fichier n'est pas chargé.
   peek(name) {
     const key = PP.artistKey(name);
+    if (key && !/[a-z0-9]/.test(key)) return null; // « !!! » : jamais dans la base
     if (!key || !PPArtists._split || !PPArtists._splitSet) return undefined;
     const two = key.slice(0, 2);
     const file = key.length > 1 && PPArtists._splitSet.has(two) && key.length >= 3 ? key.slice(0, 3) : two;

@@ -44,16 +44,16 @@ const PP = {
   LETTERS: { ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' },
 
   // Clé de comparaison des noms : sans accents, majuscules, ponctuation ni « The » initial.
-  // Même règle dans tools/build-index.mjs et tools/build-artists.mjs.
+  // Même règle dans tools/build-index.mjs et tools/build-artists.mjs (qui laissent de côté les noms sans lettre latine).
+  // Nom sans lettre latine ni chiffre (« !!! », « Кино ») : on le compare tel quel, sans les espaces.
   artistKey(name) {
-    return String(name || '')
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
+    const plain = String(name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const key = plain
       .replace(/[øœæßłđðþı]/g, (c) => PP.LETTERS[c])
       .replace(/&/g, ' and ')
       .replace(/^the\s+/, '')
       .replace(/[^a-z0-9]+/g, '');
+    return key || plain.replace(/\s+/g, '');
   },
 
   TOKEN_KEY: 'pp2027.token',
