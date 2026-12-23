@@ -2,7 +2,8 @@
 // Utilisé par la page Classement et par l'admin (mêmes règles des deux côtés).
 const PPResults = {
   // data = réponse de pp2027_results : { lineup: [{key, name, tier}], aliases: {pickKey: artistKey}, players: [{pseudo, picks}] }
-  score(data) {
+  score(allData) {
+    const data = PPResults.paidOnly(allData);
     const lineup = new Map((data.lineup || []).map((a) => [a.key, a]));
     const aliases = data.aliases || {};
 
@@ -57,12 +58,19 @@ const PPResults = {
     return players;
   },
 
+  // Seuls les joueurs qui ont payé comptent : classement, gains, trophées et bonus « seul contre tous ».
+  // Côté joueurs, la base n'envoie déjà que ceux-là (sans le champ paid).
+  paidOnly(data) {
+    return { ...data, players: (data.players || []).filter((p) => p.paid !== false) };
+  },
+
   points(artist) {
     return artist.tier ? PP.POINTS[artist.tier] : PP.POINTS.out;
   },
 
   // Trophées du soir des résultats. players = résultat de score(data).
-  awards(data, players) {
+  awards(allData, players) {
+    const data = PPResults.paidOnly(allData);
     const lineup = new Map((data.lineup || []).map((a) => [a.key, a]));
     const aliases = data.aliases || {};
     const plural = (n, one, many) => (n > 1 ? many : one);
@@ -200,6 +208,21 @@ const PPResults = {
     return card;
   },
 
+  // Vrais noms trop différents du nom de scène pour être rapprochés tout seuls (proposés à l'admin, jamais imposés).
+  OTHER_NAMES: { matthieuchedid: 'm', mathieuchedid: 'm', mmatthieuchedid: 'm', matthieuchedidm: 'm' },
+
+  // Nom « à l'oreille » : sans « et / and / & », lettres doublées, ni variantes d'écriture (ph/f, ck/k, y/i, e final).
+  looseKey(name) {
+    const words = String(name || '').replace(/[&+]/g, ' ').split(/\s+/).filter((w) => !/^(et|and|und|y)$/i.test(w));
+    return PP.artistKey(words.join(' '))
+      .replace(/ph/g, 'f')
+      .replace(/ck|qu|c(?![eihy])/g, 'k')
+      .replace(/y/g, 'i')
+      .replace(/ie/g, 'i')
+      .replace(/([a-z])\1+/g, '$1')
+      .replace(/e$/, '');
+  },
+
   // Noms tapés par les joueurs qui ressemblent à un artiste de la programmation sans être identiques
   // (faute de frappe, nom raccourci…). L'admin décide s'il s'agit du même artiste.
   nearMisses(data) {
@@ -219,11 +242,21 @@ const PPResults = {
     const result = [];
     for (const entry of seen.values()) {
       let best = null;
+      const loose = PPResults.looseKey(entry.pick);
       for (const a of lineup) {
-        const d = PPResults.distance(entry.key, a.key);
-        const tolerance = Math.max(1, Math.floor(Math.min(entry.key.length, a.key.length) / 5));
-        const contains = Math.min(entry.key.length, a.key.length) >= 4 && (a.key.includes(entry.key) || entry.key.includes(a.key));
-        if ((d <= tolerance || contains) && (!best || d < best.d)) best = { artist: a, d };
+        // Deux comparaisons : lettre à lettre, puis « à l'oreille » (Fredy Gibs = Freddie Gibbs).
+        const size = Math.min(entry.key.length, a.key.length);
+        const typed = PPResults.distance(entry.key, a.key);
+        const contains = size >= 4 && (a.key.includes(entry.key) || entry.key.includes(a.key));
+        const looseName = PPResults.looseKey(a.name);
+        const heard = PPResults.distance(loose, looseName);
+        const heardSize = Math.min(loose.length, looseName.length);
+        const d = Math.min(
+          typed <= (size < 3 ? 0 : Math.max(1, Math.floor(size / 5))) || contains ? typed : Infinity,
+          heardSize >= 4 && heard <= Math.floor(heardSize / 5) ? heard : Infinity,
+          PPResults.OTHER_NAMES[entry.key] === a.key ? 0 : Infinity,
+        );
+        if (d < Infinity && (!best || d < best.d)) best = { artist: a, d };
       }
       if (best) result.push({ ...entry, artist: best.artist });
     }
@@ -241,7 +274,7 @@ const PPResults = {
     };
 
     if (!players.length) {
-      container.append(el('p', 'muted', 'Aucun joueur pour l’instant.'));
+      container.append(el('p', 'muted', 'Personne dans le classement : aucun paiement enregistré.'));
       return;
     }
 
@@ -296,19 +329,20 @@ const PPResults = {
     container.append(list);
   },
 
-  // Distance de Levenshtein (nombre de lettres à changer).
+  // Nombre de fautes entre deux noms : lettre ajoutée, oubliée, changée, ou deux voisines inversées (Stromea).
   distance(a, b) {
     if (a === b) return 0;
-    const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    let before = [];
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
     for (let i = 1; i <= a.length; i += 1) {
-      let prev = row[0];
-      row[0] = i;
+      const row = [i];
       for (let j = 1; j <= b.length; j += 1) {
-        const tmp = row[j];
-        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-        prev = tmp;
+        row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
       }
+      before = prev;
+      prev = row;
     }
-    return row[b.length];
+    return prev[b.length];
   },
 };

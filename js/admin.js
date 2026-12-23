@@ -58,7 +58,9 @@ async function parseLineup() {
   const seen = new Set();
   const names = $('lineup-input').value
     .split(/\r?\n/)
-    .map((line) => line.replace(/^[\s\-•*\d.)]+/, '').trim().replace(/\s+/g, ' '))
+    // On retire les puces (« - », « • ») et la numérotation (« 1. », « 2) »), jamais un chiffre qui fait
+    // partie du nom (50 Cent, 47ter) ni le tiret de -M-.
+    .map((line) => line.replace(/^\s*(?:[•*·–—]\s*|-\s+)?(?:\d{1,3}\s*[.)]\s*(?=\D))?/, '').trim().replace(/\s+/g, ' '))
     .filter(Boolean)
     .filter((name) => {
       const key = PP.artistKey(name);
@@ -103,12 +105,24 @@ $('lineup-save').addEventListener('click', async () => {
 
 // ---------- Publication ----------
 $('publish-btn').addEventListener('click', async () => {
+  // Les non-payés disparaissent du classement : on le rappelle avant de publier.
+  if (!data.published) {
+    const unpaid = unpaidNames();
+    if (unpaid.length && !confirm(`${unpaidWarning(unpaid)}\n\nPublier quand même ?`)) return;
+  }
   try {
     await call('pp2027_admin_publish', { p_published: !data.published });
   } catch (err) {
     $('publish-text').textContent = err.message;
   }
 });
+
+const unpaidNames = () => (data.players || []).filter((p) => p.paid === false).map((p) => p.pseudo);
+
+function unpaidWarning(unpaid) {
+  if (unpaid.length === data.players.length) return 'Aucun joueur n’est marqué comme payé : le classement sera vide et la cagnotte à 0 CHF. Coche d’abord les paiements reçus.';
+  return `Pas payé, donc absent${unpaid.length > 1 ? 's' : ''} du classement et des gains : ${nameList(unpaid)}.`;
+}
 
 // ---------- Affichage ----------
 function render() {
@@ -120,6 +134,10 @@ function render() {
     : `Toi seul vois le classement. ${data.playerCount} joueurs, ${data.lineup.length} artistes à l'affiche.`;
   $('publish-btn').textContent = published ? 'Masquer les résultats' : 'Publier les résultats';
   $('publish-btn').className = `btn ${published ? 'btn-secondary' : 'btn-primary'}`;
+
+  const unpaid = unpaidNames();
+  $('publish-warning').hidden = !unpaid.length;
+  $('publish-warning').textContent = unpaid.length ? `⚠️ ${unpaidWarning(unpaid)}` : '';
 
   // Paiements TWINT
   const paidList = $('paid-list');
@@ -354,7 +372,9 @@ function renderPrizes() {
   list.replaceChildren();
   const scored = PPResults.score(data);
   if (!data.lineup.length || !scored.length) {
-    list.append(el('li', 'muted', 'Disponible une fois la programmation enregistrée.'));
+    list.append(el('li', 'muted', data.lineup.length
+      ? 'Aucun joueur n’est marqué comme payé : pas de gains à partager.'
+      : 'Disponible une fois la programmation enregistrée.'));
     prizeText = '';
     $('prize-copy').hidden = true;
     return;
@@ -369,12 +389,10 @@ function renderPrizes() {
     for (let place = rank; place < rank + group.length; place += 1) share += SHARES[place - 1] || 0;
     if (share > 0) group.forEach((p) => winners.push({ p, rank, amount: (pot * share) / group.length, tie: group.length > 1 }));
   });
-  const paidBy = new Map((data.players || []).map((p) => [p.pseudo, p.paid]));
   const lines = winners.map(({ p, rank, amount, tie }) => {
     const place = `${rank === 1 ? '1er' : `${rank}e`}${tie ? ' ex æquo' : ''}`;
-    const unpaid = paidBy.get(p.pseudo) === false ? ' (pas encore payé)' : '';
     const li = el('li', 'prize-item');
-    li.append(el('span', 'prize-rank', place), el('span', 'paid-name', `${p.pseudo}${unpaid}`),
+    li.append(el('span', 'prize-rank', place), el('span', 'paid-name', p.pseudo),
       el('span', 'muted', `${p.points} pts`), el('strong', null, chf(amount)));
     list.append(li);
     return `${place} : ${p.pseudo}, ${p.points} pts → ${chf(amount)}`;

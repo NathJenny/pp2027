@@ -40,12 +40,17 @@ const PP = {
   ENTRY_FEE: 10,
   SITE_URL: 'https://pp2027.nathjy.com/',
 
+  // Lettres que la suppression des accents ne transforme pas (sinon MØ deviendrait « m », comme -M-).
+  LETTERS: { ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' },
+
   // Clé de comparaison des noms : sans accents, majuscules, ponctuation ni « The » initial.
+  // Même règle dans tools/build-index.mjs et tools/build-artists.mjs.
   artistKey(name) {
     return String(name || '')
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
       .toLowerCase()
+      .replace(/[øœæßłđðþı]/g, (c) => PP.LETTERS[c])
       .replace(/&/g, ' and ')
       .replace(/^the\s+/, '')
       .replace(/[^a-z0-9]+/g, '');

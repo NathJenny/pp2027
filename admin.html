@@ -70,7 +70,7 @@
             <h2>Joueurs et paiements</h2>
             <span class="picks-state" id="paid-summary"></span>
           </div>
-          <p class="muted card-help">Coche qui a payé (les joueurs ne voient que la cagnotte). ✎ renommer · × supprimer.</p>
+          <p class="muted card-help">Coche qui a payé : sans paiement, un joueur ne compte pas dans les résultats. ✎ renommer · × supprimer.</p>
           <ul class="paid-list" id="paid-list"></ul>
           <p class="field-error" id="paid-error" role="alert"></p>
         </section>
@@ -103,6 +103,7 @@
               <span class="picks-state" id="publish-state"></span>
             </div>
             <p class="muted card-help" id="publish-text"></p>
+            <p class="notice" id="publish-warning" role="status" hidden></p>
             <button class="btn btn-primary" type="button" id="publish-btn"></button>
           </section>
 
@@ -111,7 +112,7 @@
               <h2>Gains</h2>
               <span class="picks-state" id="prize-pot"></span>
             </div>
-            <p class="muted card-help">60 % au 1er, 25 % au 2e, 15 % au 3e. Égalité : places additionnées puis partagées.</p>
+            <p class="muted card-help">Cagnotte = joueurs payés × 10 CHF, partagée entre eux seulement : 60 % au 1er, 25 % au 2e, 15 % au 3e. À points égaux, le plus d’artistes justes passe devant ; si c’est encore égal, places additionnées puis partagées.</p>
             <ul class="prize-list" id="prize-list"></ul>
             <button class="btn btn-secondary" type="button" id="prize-copy">Copier le récapitulatif</button>
           </section>

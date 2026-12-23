@@ -18,14 +18,15 @@ const PPArtists = {
 
   // Fichier qui contient les artistes dont le nom (ou un mot du nom) commence par `key`.
   async fileFor(key) {
-    if (key.length < 2) return null;
+    if (!key) return null;
+    if (key.length === 1) return key; // nom d'une seule lettre (-M-)
     const split = await PPArtists.splitPrefixes();
     const two = key.slice(0, 2);
     return split.has(two) && key.length >= 3 ? key.slice(0, 3) : two;
   },
 
   load(file) {
-    if (!file || !/^[a-z0-9]{2,3}$/.test(file)) return Promise.resolve([]);
+    if (!file || !/^[a-z0-9]{1,3}$/.test(file)) return Promise.resolve([]);
     if (!PPArtists._files.has(file)) {
       const promise = fetch(`data/idx/${file}.json`)
         .then((r) => (r.ok ? r.json() : []))
@@ -56,9 +57,9 @@ const PPArtists = {
   // Même chose sans attendre : undefined tant que le fichier n'est pas chargé.
   peek(name) {
     const key = PP.artistKey(name);
-    if (key.length < 2 || !PPArtists._split || !PPArtists._splitSet) return undefined;
+    if (!key || !PPArtists._split || !PPArtists._splitSet) return undefined;
     const two = key.slice(0, 2);
-    const file = PPArtists._splitSet.has(two) && key.length >= 3 ? key.slice(0, 3) : two;
+    const file = key.length > 1 && PPArtists._splitSet.has(two) && key.length >= 3 ? key.slice(0, 3) : two;
     const list = PPArtists._loaded.get(file);
     if (!list) return undefined;
     return list.find((a) => a.k === key) || null;
@@ -67,7 +68,7 @@ const PPArtists = {
   // Suggestions : d'abord les noms qui commencent par la saisie, puis ceux dont un mot commence par la saisie.
   async search(query, taken, max) {
     const q = PP.artistKey(query);
-    if (q.length < 2) return [];
+    if (!q) return [];
     const list = await PPArtists.load(await PPArtists.fileFor(q));
     const starts = [];
     const words = [];

@@ -22,11 +22,14 @@ const TOP_OF_SPLIT = 400; // pour 2 lettres tapées sur un préfixe découpé : 
 const STOP_WORDS = new Set(['the', 'les', 'le', 'la', 'de', 'des', 'du', 'and', 'et', 'of', 'el', 'los', 'las', 'an', 'der', 'die', 'das', 'di', 'da', 'y']);
 const JUNK = /karaok|tribute|made famous|lullab|white noise|sleep|relax|meditation|workout|various artists|instrumental hits|cover band|\bfeat\.|\bft\.|bruit blanc|berceuse/i;
 
+// Même règle que PP.artistKey (js/player.js).
+const LETTERS = { ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
 export function keyOf(name) {
   return String(name || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .replace(/[øœæßłđðþı]/g, (c) => LETTERS[c])
     .replace(/&/g, ' and ')
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -114,6 +117,11 @@ for (const [p, set] of shards) {
     files += 1;
     biggest = Math.max(biggest, s.size);
   }
+}
+// Noms d'une seule lettre (-M-) : un petit fichier par lettre ou chiffre, même vide.
+for (const c of 'abcdefghijklmnopqrstuvwxyz0123456789') {
+  writeFileSync(join(outDir, `${c}.json`), JSON.stringify(all.filter((a) => a.k === c).map(row)));
+  files += 1;
 }
 writeFileSync(join(outDir, '_split.json'), JSON.stringify(split.sort()));
 

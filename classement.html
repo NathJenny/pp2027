@@ -46,11 +46,12 @@
     </section>
 
     <section id="published" hidden>
+      <p class="notice" id="unpaid-note" role="status" hidden>Ta participation n'est pas enregistrée comme payée : tu n'es pas dans le classement. Si c'est une erreur, écris à l'organisateur.</p>
       <p class="muted results-intro" id="results-intro"></p>
       <p class="pot" id="pot" hidden></p>
       <button class="btn btn-secondary replay-btn" type="button" id="replay-btn" hidden>▶ Revoir l'annonce des résultats</button>
       <div id="ranking"></div>
-      <h2 class="section-title">Les trophées</h2>
+      <h2 class="section-title" id="awards-title">Les trophées</h2>
       <div class="awards" id="awards"></div>
     </section>
 
@@ -78,7 +79,8 @@
 
     function startReveal(players, awards, data) {
       if (!players.length) {
-        showAll();
+        // Rien à révéler pour l'instant : l'annonce reste à voir plus tard.
+        document.getElementById('published').hidden = false;
         return;
       }
       // Étapes : chaque trophée, puis les places 3, 2 et 1 (égalités regroupées).
@@ -201,8 +203,10 @@
         }
         const players = PPResults.score(data);
         const awards = PPResults.awards(data, players);
+        document.getElementById('awards-title').hidden = !players.length;
+        document.getElementById('unpaid-note').hidden = !data.me || data.me.paid;
         document.getElementById('results-intro').textContent =
-          `${data.lineup.length} artistes à l'affiche · ${players.length} joueurs. Touche un joueur pour voir ses artistes justes.`;
+          `${data.lineup.length} artistes à l'affiche · ${players.length} joueur${players.length > 1 ? 's' : ''}.${players.length ? ' Touche un joueur pour voir ses artistes justes.' : ''}`;
         if (data.paidCount > 0) {
           const pot = document.getElementById('pot');
           pot.textContent = `Cagnotte : ${data.paidCount * PP.ENTRY_FEE} CHF (1er 60 %, 2e 25 %, 3e 15 %)`;

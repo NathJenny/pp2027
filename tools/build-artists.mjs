@@ -9,11 +9,14 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'data', 'artists.json');
 
+// Même règle que PP.artistKey (js/player.js).
+const LETTERS = { ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
 export function keyOf(name) {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+    .replace(/[øœæßłđðþı]/g, (c) => LETTERS[c])
     .replace(/&/g, ' and ')
     .replace(/^the\s+/, '')
     .replace(/[^a-z0-9]+/g, '');

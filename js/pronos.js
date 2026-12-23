@@ -151,7 +151,7 @@ function lookup(name) {
   const artist = PPArtists.peek(name);
   if (artist === undefined) {
     const key = PP.artistKey(name);
-    if (key.length >= 2 && !pendingLookups.has(key)) {
+    if (key && !pendingLookups.has(key)) {
       pendingLookups.add(key);
       PPArtists.find(name).then(() => {
         pendingLookups.delete(key);
