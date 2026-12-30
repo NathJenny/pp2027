@@ -49,7 +49,7 @@ const PPShare = {
         PPShare.text(ctx, `${h.name}  +${h.points}`, 80, 1126 + i * 52, 40, 700, '#fff', width);
       });
     }
-    PPShare.text(ctx, PP.SITE_URL.replace(/^https:\/\/|\/$/g, ''), 80, 1280, 34, 600, '#a0a0a0', width);
+    PPShare.text(ctx, PP.SITE_URL.replace(/^https:\/\/|\/$/g, ''), 80, 1305, 32, 600, '#a0a0a0', width);
     return canvas;
   },
 
