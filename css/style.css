@@ -629,8 +629,6 @@ textarea:focus { outline: none; border-color: var(--primary); }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 10px 0 16px; background: var(--surface-2); border-radius: 12px; }
 .auth-tab { padding: 10px 8px; border: 0; border-radius: 9px; background: transparent; color: #cfcfcf; font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
 .auth-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
-.account summary { cursor: pointer; font-weight: 700; }
-.account[open] summary { margin-bottom: 14px; }
 .account .actions { margin-bottom: 0; }
 
 /* ---------- Pronos : liste modifiée sur un autre appareil ---------- */
@@ -650,3 +648,10 @@ textarea:focus { outline: none; border-color: var(--primary); }
 .trends-icon { text-align: center; color: #ffd166; }
 .trends-note { margin: 0; font-size: 0.8rem; }
 .trends-list:not(:empty) + .trends-note { margin-top: 12px; }
+
+/* ---------- Mon compte ---------- */
+a.player-chip { text-decoration: none; }
+a.player-chip:empty { display: none; }
+.account-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.account-head h2 { margin: 0; }
+.account form { margin-top: 16px; }

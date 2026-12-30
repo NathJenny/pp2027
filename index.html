@@ -26,7 +26,7 @@
   <header class="poster">
     <div class="poster-top">
       <p class="poster-kicker">Nyon · Juillet 2027</p>
-      <button class="player-chip" id="player-chip" type="button" hidden title="Changer de pseudo"></button>
+      <button class="player-chip" id="player-chip" type="button" hidden title="Mon compte" aria-controls="account" aria-expanded="false"></button>
     </div>
     <h1 class="poster-title"><span>PP</span><span>2027</span></h1>
     <p class="poster-tagline">20 noms. Des points. Un vainqueur.</p>
@@ -61,11 +61,28 @@
       <p class="muted device-hint" id="device-hint">🔑 Avec ton pseudo et ton mot de passe, tu retrouves tes pronos sur n’importe quel téléphone ou ordinateur.</p>
     </section>
 
-    <!-- Message affiché si le changement de pseudo a déjà été utilisé -->
-    <p class="notice" id="pseudo-locked" role="status" hidden>Tu as déjà utilisé ton changement de pseudo.</p>
-
     <!-- Accueil : affiché une fois le pseudo choisi -->
     <div id="home" hidden>
+      <!-- Mon compte : ouvert en touchant son pseudo en haut à droite -->
+      <section class="card account" id="account" hidden aria-labelledby="account-title">
+        <div class="account-head">
+          <h2 id="account-title">Mon compte</h2>
+          <button class="paid-delete" type="button" id="account-close" aria-label="Fermer mon compte">×</button>
+        </div>
+        <button class="btn btn-secondary" type="button" id="rename-btn">Changer de pseudo (une seule fois)</button>
+        <p class="muted" id="pseudo-locked" style="margin:0" hidden>Tu as déjà utilisé ton changement de pseudo.</p>
+        <form id="account-form" novalidate>
+          <input type="text" name="username" autocomplete="username" hidden>
+          <label for="account-password">Nouveau mot de passe</label>
+          <input type="password" id="account-password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum">
+          <p class="field-error" id="account-error" role="alert"></p>
+          <div class="actions">
+            <button class="btn btn-secondary" type="submit" id="account-submit">Changer mon mot de passe</button>
+            <button class="btn btn-secondary" type="button" id="logout-btn">Se déconnecter</button>
+          </div>
+        </form>
+      </section>
+
       <p class="notice announce" id="announce" role="status" hidden></p>
       <section class="card" aria-labelledby="countdown-label">
         <p class="countdown-label" id="countdown-label">Fin des pronos dans</p>
@@ -122,19 +139,6 @@
         <p class="muted trends-note" id="trends-note"></p>
       </section>
 
-      <details class="card account" id="account" hidden>
-        <summary>Mon compte</summary>
-        <form id="account-form" novalidate>
-          <input type="text" name="username" autocomplete="username" hidden>
-          <label for="account-password">Nouveau mot de passe</label>
-          <input type="password" id="account-password" minlength="6" maxlength="72" autocomplete="new-password" placeholder="6 caractères minimum">
-          <p class="field-error" id="account-error" role="alert"></p>
-          <div class="actions">
-            <button class="btn btn-secondary" type="submit" id="account-submit">Changer mon mot de passe</button>
-            <button class="btn btn-secondary" type="button" id="logout-btn">Se déconnecter</button>
-          </div>
-        </form>
-      </details>
     </div>
   </main>
 

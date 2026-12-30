@@ -11,6 +11,9 @@ const submit = document.getElementById('pseudo-submit');
 const cancel = document.getElementById('pseudo-cancel');
 const locked = document.getElementById('pseudo-locked');
 const chip = document.getElementById('player-chip');
+const account = document.getElementById('account');
+const accountForm = document.getElementById('account-form');
+const renameBtn = document.getElementById('rename-btn');
 const inviteField = document.getElementById('invite-field');
 const inviteInput = document.getElementById('invite');
 const authTabs = document.getElementById('auth-tabs');
@@ -49,7 +52,7 @@ function showForm(nextMode, prefill) {
   passwordInput.placeholder = mode === 'login' ? '' : '6 caractères minimum';
   input.autocomplete = mode === 'login' ? 'username' : 'nickname';
   error.textContent = '';
-  locked.hidden = true;
+  openAccount(false);
 
   onboarding.hidden = false;
   home.hidden = true;
@@ -69,10 +72,12 @@ function showHome(player) {
   loadAnnounce();
   chip.hidden = false;
   chip.textContent = player.pseudo;
-  chip.title = player.pseudoChanged ? 'Pseudo déjà changé' : 'Changer de pseudo (une seule fois)';
   // Inscrit avant les comptes : pas encore de mot de passe.
   protect.hidden = player.hasPassword !== false;
-  account.hidden = !player.hasPassword;
+  renameBtn.hidden = Boolean(player.pseudoChanged);
+  locked.hidden = !player.pseudoChanged;
+  // Sans mot de passe, se déconnecter ferait perdre le compte : on ne le propose pas.
+  accountForm.hidden = !player.hasPassword;
   showPayment(player);
 }
 
@@ -168,18 +173,19 @@ input.addEventListener('input', () => {
 
 cancel.addEventListener('click', () => showHome(PP.getPlayer()));
 
-chip.addEventListener('click', () => {
-  const player = PP.getPlayer();
-  if (player && !player.pseudoChanged) {
-    showForm('rename', player.pseudo);
-  } else {
-    locked.hidden = !locked.hidden;
-  }
-});
+// ---------- Mon compte : ouvert et fermé en touchant son pseudo ----------
+function openAccount(open) {
+  account.hidden = !open;
+  chip.setAttribute('aria-expanded', String(open));
+  if (open) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+chip.addEventListener('click', () => openAccount(account.hidden));
+document.getElementById('account-close').addEventListener('click', () => openAccount(false));
+renameBtn.addEventListener('click', () => showForm('rename', PP.getPlayer().pseudo));
 
 // ---------- Mot de passe du compte ----------
 const protect = document.getElementById('protect');
-const account = document.getElementById('account');
 
 // Formulaire « choisir / changer son mot de passe ».
 function passwordForm(formId, inputId, errorId, buttonId, done) {
@@ -342,6 +348,11 @@ async function start() {
     return;
   }
   showHome(cached);
+  // Pseudo touché depuis une autre page.
+  if (window.location.hash === '#compte') {
+    openAccount(true);
+    window.history.replaceState(null, '', window.location.pathname);
+  }
   try {
     const player = await PP.refresh();
     showHome(player);
