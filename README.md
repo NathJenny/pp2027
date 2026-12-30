@@ -53,7 +53,8 @@ Pour installer ou mettre à jour le schéma, coller `supabase/schema.sql` dans l
 - Le classement n'est lisible que par les joueurs inscrits et par l'admin.
 - Pour changer le mot de passe, relancer seulement la dernière instruction du script.
 - `supabase/stats.sql` (à exécuter après `invite.sql`) : ajoute le nombre de joueurs qui ont déjà inscrit au moins un artiste, affiché sur l'accueil.
-- `supabase/payments.sql` (à exécuter après `stats.sql`) : suivi des paiements TWINT dans l'admin ; les joueurs voient seulement la cagnotte.
+- `supabase/payments.sql` (à exécuter après `stats.sql`) : suivi des paiements TWINT dans l'admin ; les joueurs voient la cagnotte et leur propre paiement.
+- `supabase/trends.sql` (à exécuter après `paid-only.sql`) : paiement visible par le joueur, numéro TWINT réservé aux inscrits (à écrire dans le script au moment de l'exécuter, jamais dans le dépôt ; copie remplie possible dans `supabase/local/`, ignoré par git), et encart « Les tendances » de l'accueil, qui ne donne que des nombres.
 
 ## Résultats
 

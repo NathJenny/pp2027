@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 
 let code = '';
 let data = null;
+let twint = ''; // numéro pour la relance, donné par la base
 
 function el(tag, cls, text) {
   const node = document.createElement(tag);
@@ -40,6 +41,7 @@ async function open(value) {
     code = value;
     sessionStorage.setItem(CODE_KEY, code);
     data = result;
+    twint = await PP.rpc('pp2027_admin_twint', { p_code: code }).catch(() => '');
     $('login').hidden = true;
     $('admin').hidden = false;
     $('lineup-input').value = data.lineup.map((a) => a.name).join('\n');
@@ -337,7 +339,7 @@ function renderReminders(players, paidKnown) {
   remindBlock($('remind-paid'), `Pas encore payé (${unpaid.length})`, unpaid,
     paidKnown ? 'Tout le monde a payé ✓' : 'Suivi des paiements pas encore activé.',
     `Petit rappel PP2027 💸 Il manque encore la participation de ${nameList(unpaid)}. `
-      + `${PP.ENTRY_FEE} CHF par TWINT au 079 474 82 55, avec ton pseudo dans le message. Merci !`);
+      + `${PP.ENTRY_FEE} CHF par TWINT${twint ? ` au ${twint}` : ''}, avec ton pseudo dans le message. Merci !`);
 
   const closed = Date.now() >= PP.DEADLINE.getTime();
   const incomplete = players.filter((p) => pickCount(p) < 20);

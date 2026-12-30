@@ -406,6 +406,7 @@ form.addEventListener('submit', async (event) => {
       return;
     }
     const player = await PP.savePicks(currentPicks());
+    PPTrends.sync(player); // sans attendre : ne sert qu'aux tendances de l'accueil
     savedPicks = normalizeSaved(player.picks);
     fill(savedPicks);
   } catch (err) {

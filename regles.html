@@ -7,6 +7,18 @@
   <meta name="theme-color" content="#ff4d4d">
   <title>Règles · PP2027</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Aperçu du lien dans WhatsApp, Messages, etc. (adresses complètes obligatoires) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PP2027">
+  <meta property="og:title" content="PP2027 · Les règles">
+  <meta property="og:description" content="20 noms, 10 CHF, une cagnotte pour les 3 meilleurs. Devine la programmation avant le 10 mars 2027 à midi.">
+  <meta property="og:url" content="https://pp2027.nathjy.com/regles.html">
+  <meta property="og:image" content="https://pp2027.nathjy.com/img/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -25,7 +37,7 @@
       <ol class="steps">
         <li><strong>Choisis 20 artistes</strong> dans « Mes pronos ».</li>
         <li><strong>Avant le mercredi 10 mars 2027 à midi.</strong> Jusque-là, tu peux changer ta liste autant que tu veux.</li>
-        <li><strong>Paie 10 CHF par TWINT au 079 474 82 55</strong>, avec ton pseudo dans le message. Sans paiement, tu ne comptes pas dans les résultats.</li>
+        <li><strong>Paie 10 CHF par TWINT<span id="twint"></span></strong>, avec ton pseudo dans le message. Sans paiement, tu ne comptes pas dans les résultats.</li>
         <li><strong>Résultats le soir de la conférence de presse du Paléo.</strong> Les 3 premiers se partagent la cagnotte.</li>
       </ol>
     </section>
@@ -97,6 +109,11 @@
   </footer>
 
   <script src="js/player.js"></script>
-  <script>PP.requirePlayer();</script>
+  <script>
+    // Numéro TWINT : donné par la base aux joueurs inscrits, jamais écrit dans la page.
+    PP.requirePlayer().then((player) => {
+      if (player && player.twint) document.getElementById('twint').textContent = ` au ${player.twint}`;
+    });
+  </script>
 </body>
 </html>

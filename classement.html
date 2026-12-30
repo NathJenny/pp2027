@@ -7,6 +7,18 @@
   <meta name="theme-color" content="#ff4d4d">
   <title>Classement · PP2027</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Aperçu du lien dans WhatsApp, Messages, etc. (adresses complètes obligatoires) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PP2027">
+  <meta property="og:title" content="PP2027 · Le classement">
+  <meta property="og:description" content="20 noms, 10 CHF, une cagnotte pour les 3 meilleurs. Devine la programmation avant le 10 mars 2027 à midi.">
+  <meta property="og:url" content="https://pp2027.nathjy.com/classement.html">
+  <meta property="og:image" content="https://pp2027.nathjy.com/img/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -51,6 +63,11 @@
       <p class="pot" id="pot" hidden></p>
       <button class="btn btn-secondary replay-btn" type="button" id="replay-btn" hidden>▶ Revoir l'annonce des résultats</button>
       <div id="ranking"></div>
+      <section class="card share" id="share" hidden aria-labelledby="share-title">
+        <h2 id="share-title">Ta carte à partager</h2>
+        <div class="share-holder"></div>
+        <button class="btn btn-primary" type="button" id="share-btn" disabled>Préparation…</button>
+      </section>
       <h2 class="section-title" id="awards-title">Les trophées</h2>
       <div class="awards" id="awards"></div>
     </section>
@@ -68,6 +85,7 @@
 
   <script src="js/player.js"></script>
   <script src="js/results.js"></script>
+  <script src="js/share-card.js"></script>
   <script>
     // Révélation une seule fois par appareil ; ensuite tout s'affiche directement.
     const REVEALED_KEY = 'pp2027.revealed';
@@ -213,6 +231,7 @@
           pot.hidden = false;
         }
         PPResults.render(document.getElementById('ranking'), players, player && player.pseudo);
+        PPShare.show(document.getElementById('share'), players, (data.me && data.me.pseudo) || (player && player.pseudo));
         PPResults.renderAwards(document.getElementById('awards'), awards);
         startReveal(players, awards, data);
       } catch (err) {

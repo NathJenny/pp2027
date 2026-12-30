@@ -8,6 +8,18 @@
   <meta name="description" content="PP2027 — les pronostics entre amis pour la programmation du Paléo 2027.">
   <title>PP2027</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Aperçu du lien dans WhatsApp, Messages, etc. (adresses complètes obligatoires) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PP2027">
+  <meta property="og:title" content="PP2027 · Les pronos entre amis">
+  <meta property="og:description" content="20 noms, 10 CHF, une cagnotte pour les 3 meilleurs. Devine la programmation avant le 10 mars 2027 à midi.">
+  <meta property="og:url" content="https://pp2027.nathjy.com/">
+  <meta property="og:image" content="https://pp2027.nathjy.com/img/partage.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -73,6 +85,15 @@
         <p class="pot" id="pot" hidden></p>
       </section>
 
+      <!-- Participation : payée ou à payer (numéro donné par la base, réservé aux inscrits) -->
+      <section class="card card-warning" id="pay-due" hidden aria-labelledby="pay-title">
+        <h2 id="pay-title">💸 Participation à payer</h2>
+        <p id="pay-text" style="margin:0 0 12px"></p>
+        <button class="btn btn-secondary" type="button" id="pay-copy">Copier le numéro</button>
+        <p class="muted pay-note">Déjà payé ? L'organisateur doit encore le cocher à la main.</p>
+      </section>
+      <p class="pay-ok" id="pay-ok" hidden>✓ Participation payée, tu comptes dans le classement.</p>
+
       <!-- Joueur inscrit avant les comptes : on lui demande de choisir un mot de passe -->
       <section class="card card-warning" id="protect" hidden aria-labelledby="protect-title">
         <h2 id="protect-title">🔑 Protège ton compte</h2>
@@ -93,6 +114,13 @@
         <button class="btn btn-secondary" type="button" id="invite-btn">Inviter des amis</button>
         <p class="invite-feedback" id="invite-feedback" role="status"></p>
       </nav>
+
+      <!-- Tendances : toujours affichées, jamais de nom d'artiste ni de pseudo -->
+      <section class="card" id="trends" hidden aria-labelledby="trends-title">
+        <h2 id="trends-title">📊 Les tendances</h2>
+        <ul class="trends-list" id="trends-list"></ul>
+        <p class="muted trends-note" id="trends-note"></p>
+      </section>
 
       <details class="card account" id="account" hidden>
         <summary>Mon compte</summary>
@@ -115,6 +143,8 @@
   </footer>
 
   <script src="js/player.js"></script>
+  <script src="js/artists.js"></script>
+  <script src="js/trends.js"></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

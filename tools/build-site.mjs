@@ -12,9 +12,10 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(dist, 'data'), { recursive: true });
 
 for (const file of readdirSync(root)) {
-  if (file.endsWith('.html') || file === 'favicon.svg') cpSync(join(root, file), join(dist, file));
+  if (file.endsWith('.html') || file === 'favicon.svg' || file === 'manifest.webmanifest') cpSync(join(root, file), join(dist, file));
 }
 cpSync(join(root, 'css'), join(dist, 'css'), { recursive: true });
+cpSync(join(root, 'img'), join(dist, 'img'), { recursive: true });
 cpSync(join(root, 'js'), join(dist, 'js'), { recursive: true });
 cpSync(join(root, 'data', 'idx'), join(dist, 'data', 'idx'), { recursive: true });
 

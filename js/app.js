@@ -73,7 +73,35 @@ function showHome(player) {
   // Inscrit avant les comptes : pas encore de mot de passe.
   protect.hidden = player.hasPassword !== false;
   account.hidden = !player.hasPassword;
+  showPayment(player);
 }
+
+// ---------- Participation ----------
+const payDue = document.getElementById('pay-due');
+const payCopy = document.getElementById('pay-copy');
+
+// player.paid absent = script SQL pas encore exécuté : on n'affiche rien plutôt qu'une fausse information.
+function showPayment(player) {
+  document.getElementById('pay-ok').hidden = player.paid !== true;
+  payDue.hidden = player.paid !== false;
+  document.getElementById('pay-text').textContent =
+    `${PP.ENTRY_FEE} CHF par TWINT${player.twint ? ` au ${player.twint}` : ''}, avec ton pseudo « ${player.pseudo} » dans le message. Sans paiement, tu ne comptes pas dans les résultats.`;
+  payCopy.hidden = !player.twint;
+}
+
+payCopy.addEventListener('click', async () => {
+  const { twint } = PP.getPlayer() || {};
+  if (!twint) return;
+  try {
+    await navigator.clipboard.writeText(twint);
+    payCopy.textContent = 'Numéro copié ✓';
+  } catch {
+    payCopy.textContent = twint;
+  }
+  setTimeout(() => {
+    payCopy.textContent = 'Copier le numéro';
+  }, 2500);
+});
 
 function validatePseudo(value) {
   if (!value) return mode === 'login' ? 'Entre ton pseudo.' : 'Choisis un pseudo pour continuer.';
@@ -121,6 +149,7 @@ form.addEventListener('submit', async (event) => {
     inviteInput.value = '';
     passwordInput.value = '';
     showHome(player);
+    PPTrends.show(player);
   } catch (err) {
     if (err.code === 'unknown_player') showForm('signup', pseudo);
     error.textContent = err.message;
@@ -314,7 +343,9 @@ async function start() {
   }
   showHome(cached);
   try {
-    showHome(await PP.refresh());
+    const player = await PP.refresh();
+    showHome(player);
+    PPTrends.show(player);
   } catch (err) {
     if (err.code === 'unknown_player') showForm('login', cached.pseudo);
     // Hors ligne : on garde l'affichage du dernier état connu.
