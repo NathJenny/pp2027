@@ -94,19 +94,28 @@
     "Yves Montand",
     "Rage Against the Machine"
   ],
-  "tiers": {
-    "Lomepal": 2,
-    "Werenoi": 2,
-    "Tiakola": 2,
-    "Gazo": 2,
-    "Vald": 2,
-    "Måneskin": 2
-  },
   "add": [
     [
       "Queen + Adam Lambert",
       1,
       "rock"
     ]
-  ]
+  ],
+  "deezer": {
+    "Korn": 1327,
+    "Pink": 69925,
+    "Lauryn Hill": 1117,
+    "Years & Years": 4023815,
+    "Olly Alexander": 4023815,
+    "OMD": 966,
+    "Yasiin Bey": 4063,
+    "Koffee": 514127,
+    "Elsa": 10362,
+    "Gérald de Palmas": 243284,
+    "Kazem El Saher": 99305,
+    "Banda MS": 50683152,
+    "Aliocha": 10512433,
+    "Captaine Roshi": 50860262,
+    "Wally Seck": 5796893
+  }
 }

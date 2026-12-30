@@ -1,10 +1,11 @@
 // Construit l'index d'artistes servi au site, découpé par préfixe : data/idx/<2 ou 3 lettres>.json.
-// Sources : data/artists.json (base choisie à la main, prioritaire) + tools/.cache/deezer-crawl.json (fans Deezer).
+// Sources : data/artists.json (base choisie à la main, prioritaire, niveaux mis à jour par tools/apply-levels.mjs) + tools/.cache/deezer-crawl.json (fans Deezer).
 // Le navigateur ne charge que le petit fichier du préfixe tapé, même avec des centaines de milliers d'artistes.
 // Usage : node tools/build-index.mjs
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keyOf, tierOf } from './keys.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'data', 'idx');
@@ -14,26 +15,12 @@ const genresPath = join(root, 'tools', '.cache', 'deezer-genres.json');
 
 // Niveaux selon les fans Deezer (repères : Coldplay 18 M, Stromae 3,5 M, Gojira 520 k, Rone 140 k, Novah 18 k).
 const MIN_FANS = 500; // en dessous : trop confidentiel ou homonyme douteux, compte comme « hors base »
-const tierOf = (fans) => (fans >= 2_000_000 ? 1 : fans >= 300_000 ? 2 : fans >= 30_000 ? 3 : 4);
 // Popularité estimée des artistes de la base manuelle introuvables sur Deezer, pour l'ordre des suggestions.
 const POP_OF_TIER = { 1: 5_000_000, 2: 800_000, 3: 80_000, 4: 5_000 };
 const SPLIT_OVER = 4000; // un préfixe de 2 lettres plus gros est découpé en préfixes de 3 lettres
 const TOP_OF_SPLIT = 400; // pour 2 lettres tapées sur un préfixe découpé : les plus populaires seulement
 const STOP_WORDS = new Set(['the', 'les', 'le', 'la', 'de', 'des', 'du', 'and', 'et', 'of', 'el', 'los', 'las', 'an', 'der', 'die', 'das', 'di', 'da', 'y']);
 const JUNK = /karaok|tribute|made famous|lullab|white noise|sleep|relax|meditation|workout|various artists|instrumental hits|cover band|\bfeat\.|\bft\.|bruit blanc|berceuse/i;
-
-// Même règle que PP.artistKey (js/player.js).
-const LETTERS = { ø: 'o', œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i' };
-export function keyOf(name) {
-  return String(name || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[øœæßłđðþı]/g, (c) => LETTERS[c])
-    .replace(/&/g, ' and ')
-    .replace(/^the\s+/, '')
-    .replace(/[^a-z0-9]+/g, '');
-}
 
 const wordKeys = (name) => name.split(/[\s\-–/]+/).map(keyOf).filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
 
