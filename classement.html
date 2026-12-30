@@ -63,11 +63,6 @@
       <p class="pot" id="pot" hidden></p>
       <button class="btn btn-secondary replay-btn" type="button" id="replay-btn" hidden>▶ Revoir l'annonce des résultats</button>
       <div id="ranking"></div>
-      <section class="card share" id="share" hidden aria-labelledby="share-title">
-        <h2 id="share-title">Ta carte à partager</h2>
-        <div class="share-holder"></div>
-        <button class="btn btn-primary" type="button" id="share-btn" disabled>Préparation…</button>
-      </section>
       <h2 class="section-title" id="awards-title">Les trophées</h2>
       <div class="awards" id="awards"></div>
     </section>
@@ -85,7 +80,6 @@
 
   <script src="js/player.js"></script>
   <script src="js/results.js"></script>
-  <script src="js/share-card.js"></script>
   <script>
     // Révélation une seule fois par appareil ; ensuite tout s'affiche directement.
     const REVEALED_KEY = 'pp2027.revealed';
@@ -231,7 +225,6 @@
           pot.hidden = false;
         }
         PPResults.render(document.getElementById('ranking'), players, player && player.pseudo);
-        PPShare.show(document.getElementById('share'), players, (data.me && data.me.pseudo) || (player && player.pseudo));
         PPResults.renderAwards(document.getElementById('awards'), awards);
         startReveal(players, awards, data);
       } catch (err) {
